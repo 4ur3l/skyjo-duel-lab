@@ -20,7 +20,7 @@ __attribute__((export_name("events_ptr"))) int* events_ptr(int rows){
     events_in.resize(size_t(rows)*9);return events_in.data();
 }
 __attribute__((export_name("move"))) int web_move(int player,int phase,int own_score,int other_score,
-    int round,int turn,int closer,int stock_size,int drawn,int discard_size){
+    int round,int turn,int closer,int stock_size,int drawn,int discard_size,int quiet_hint){
     if(discard_size<1||discard_size>150||phase<0||phase>2)return -1;
     array<Grid,2> grids;
     for(int s=0;s<2;s++)copy_n(boards_in.begin()+12*s,12,grids[s].begin());
@@ -36,7 +36,12 @@ __attribute__((export_name("move"))) int web_move(int player,int phase,int own_s
     if(player==0)action=arena::classic(view,"v1");
 #ifndef WEB_BASELINE_ONLY
     else if(player==1)action=gemini_move(view);
-    else if(player==2)action=sol_move(view);
+    else if(player==2){
+        // In manual entry the player supplies the one historical quantity Sol uses.
+        if(quiet_hint>=24 && closer<0 && view.phase!=arena::Phase::opening)
+            action=sol::LateRound(view,true).move();
+        else action=sol_move(view);
+    }
 #endif
     else return -1;
     return view.legal(action)?int(action.kind)*16+action.slot+1:-1;

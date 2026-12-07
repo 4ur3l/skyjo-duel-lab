@@ -150,30 +150,21 @@
         throw Error(
           "Check the stock count and recycle the discards if the stock is empty.",
         );
-      const extra = element("v2-history")?.value.trim();
-      const events = extra ? JSON.parse(extra) : [];
-      if (
-        !Array.isArray(events) ||
-        events.length > 100000 ||
-        events.some(
-          (row) =>
-            !Array.isArray(row) ||
-            row.length !== 9 ||
-            !row.every(Number.isSafeInteger),
-        )
-      )
+      const quiet = whole(
+        element("v2-quiet").value,
+        "consecutive face-up exchanges",
+      );
+      if (quiet < 0 || quiet >= 96)
         throw Error(
-          "History must be a list of nine-integer public event rows.",
+          "Enter 0–95 successive turns without revealing a hidden card.",
         );
-      const lastRound = events.length ? events[events.length - 1][1] : 0;
-      const turn =
-        1 + events.filter((row) => row[1] === lastRound && row[0] === 3).length;
+      const lastRound = 0,
+        turn = 1 + quiet;
       const e = await load();
       if (revision !== generation) return;
-      const hptr = e.events_ptr(events.length);
+      e.events_ptr(0);
       const write = (ptr, values) =>
         new Int32Array(e.memory.buffer, ptr, values.length).set(values);
-      write(hptr, events.flat());
       write(e.boards_ptr(), [...own, ...opp]);
       write(e.counts_ptr(), counts);
       write(e.discards_ptr(), discards);
@@ -188,6 +179,7 @@
         stockSize,
         x === null ? -99 : x,
         discards.length,
+        quiet,
       );
       const [heading, details] = describe(encoded, own, x === null ? top : x);
       const b = document.createElement("strong"),
@@ -231,6 +223,7 @@
                 left,
                 afterDraw ? rank : -99,
                 stack.length,
+                quiet,
               );
               td.textContent = describe(move, own, rank)[0];
             }
@@ -287,7 +280,7 @@
         "v2-other-total",
       ].forEach((id, i) => (element(id).value = values[i]));
       element("v2-pile").value = "";
-      if (element("v2-history")) element("v2-history").value = "";
+      element("v2-quiet").value = 0;
       render();
     }),
   );
