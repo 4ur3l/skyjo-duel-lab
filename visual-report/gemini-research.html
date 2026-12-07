@@ -1,0 +1,377 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f3e8"><title>Gemini’s strategy and experiments · Skyjo for two</title><link rel="stylesheet" href="meta.css"><link rel="stylesheet" href="v2.css"></head><body>
+<a class="skip" href="#main">Skip to guide</a><header id="top"><div class="wrap"><a class="brand" href="index.html"><i class="mark" aria-hidden="true"></i>Skyjo for two</a><nav aria-label="Sections"><a href="index.html">Turn guide</a><a href="v2-research.html">Research</a><a href="data/v2-research.zip">Evidence ZIP</a></nav></div></header><main class="wrap" id="main"><section class="report-copy"><h1>Gemini’s strategy and experiments</h1><h2>1. Executive Summary</h2>
+<p>We developed and froze <strong><code>G5_Final</code> ("Patient Pair-Vault")</strong>, a completely independent, self-contained, kitchen-table human-playable 1v1 classic Skyjo policy implemented in <a href="data/v2-research.zip">policy.hpp</a> (<code>namespace gemini</code>, global entry point <code>gemini_move</code>). It uses <strong>no card counting</strong> (every hidden card is estimated at a constant <code>5</code>), <strong>no transcendental math</strong> (no <code>erf</code>), <strong>no 15-rank stock expectation loops</strong>, and <strong>no calls to the v1 evaluator</strong>.</p>
+<p>On an <strong>untouched, independent within-range verification set</strong> (<code>first_seed = 1050000000</code>, <code>30,000</code> paired seeds = <strong>60,000 full matches</strong> against <code>arena::baseline("patient")</code>, run <code>R082</code>):</p>
+<div class="v2-results-wrap"><table class="v2-results">
+<thead>
+<tr>
+<th>Policy</th>
+<th>Rival</th>
+<th style="text-align: right;">Paired Seeds</th>
+<th style="text-align: right;">Matches</th>
+<th>W / T / L / Stalls</th>
+<th style="text-align: right;">Win Share</th>
+<th>95% CI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>G5_Final</code> (frozen)</strong></td>
+<td><code>patient</code></td>
+<td style="text-align: right;"><strong>30,000</strong></td>
+<td style="text-align: right;"><strong>60,000</strong></td>
+<td><strong>43,855 / 261 / 15,884 / 0</strong></td>
+<td style="text-align: right;"><strong>73.31% ±0.34%</strong></td>
+<td><strong><code>[72.97%, 73.65%]</code></strong></td>
+</tr>
+<tr>
+<td><code>v1</code> (V1 META baseline, V2)</td>
+<td><code>patient</code></td>
+<td style="text-align: right;">5,000</td>
+<td style="text-align: right;">10,000</td>
+<td>5,338 / 53 / 3,336 / 1,273</td>
+<td style="text-align: right;">53.65% ±0.90%</td>
+<td><code>[52.75%, 54.54%]</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Target met with wide margin</strong>: Lower 95% confidence bound is <strong>72.97%</strong>, exceeding the <strong>64.00%</strong> requirement by <strong>+8.97 percentage points</strong> (&gt;26 SE above target), with <strong>0 stalls</strong> across 60,000 verification matches (and 0 stalls across all 130,000 matches played by <code>G5_Final</code> across all rivals, including self-play).</li>
+<li><strong>Strong generality</strong>: On an independent multi-rival suite (<code>1060000000</code>, 5,000 paired seeds = 10,000 matches each), <code>G5_Final</code> also beats frozen <code>v1</code> head-to-head (<strong>63.78% ±0.88%</strong>), <code>mirror-counter</code> (<strong>74.14%</strong>), <code>tactical</code> (<strong>73.60%</strong>), <code>adaptive</code> (<strong>75.44%</strong>), and <code>brisk</code> (<strong>78.21%</strong>), with <strong>0 stalls</strong> in every matchup and exact <strong>50.00%</strong> symmetry in self-play.</li>
+</ul>
+<hr />
+<h2>2. Complete Human-Playable Strategy Manual ("Patient Pair-Vault")</h2>
+<h3>Core Board Conventions (Used Throughout)</h3>
+<ul>
+<li><strong>Hidden-card estimate</strong>: Count every face-down card on either board as <strong>5 points</strong>. (<code>MyEst = MyExposedSum + 5*h</code>, <code>OppEst = OppExposedSum + 5*o</code>, where <code>h</code> and <code>o</code> are the hidden counts.)</li>
+<li><strong>Safe highest exposed card (<code>H</code>)</strong>: Your highest face-up card that is <strong>not</strong> part of one of your positive pairs and does <strong>not</strong> match an opponent's positive pair. If tied across columns, replace the copy sitting in a "dead/mixed" column (next to a keeper <code>&lt;= 2</code> or another mismatched card) first, keeping clean <code>[H, ?, ?]</code> columns open for triples.</li>
+<li><strong>Vault placement (when putting a low card into a hidden slot)</strong>: Pack keepers (<code>-2..2</code>) into the <strong>same "vault" column</strong> (without placing two identical negatives <code>-2,-2</code> or <code>-1,-1</code> together, and without spoiling a positive pair). If no keeper column is open, prefer an already-mixed column, then an all-hidden column, and avoid spoiling a clean single-high-card column.</li>
+<li><strong>Smart flip (when rejecting a stock draw)</strong>: <strong>Never</strong> flip the 3rd slot of any existing pair (negative, zero, or positive). Otherwise flip beside the largest sum of exposed positive neighbors to generate new pairs.</li>
+</ul>
+<hr />
+<h3>Rule 1 — Opening (Two Reveals)</h3>
+<p>Reveal your first card in <strong>Column 1</strong> (slot <code>0</code>) and your second card in <strong>Column 2</strong> (slot <code>3</code>). Always splitting the opening creates two independent clean columns (<code>[r1, ?, ?]</code> and <code>[r2, ?, ?]</code>), doubling early pair-building surface compared to opening in one column.</p>
+<hr />
+<h3>Rule 2 — Ordinary &amp; Tactical Play (<code>h &gt;= 2</code> hidden cards, opponent has not closed)</h3>
+<p>Check steps in order for the incoming card <code>x</code> (first for the visible discard; if you draw from stock, check again for the drawn card):</p>
+<ol>
+<li><strong>Immediate Positive Clear (<code>x &gt;= 1</code> completing one of your pairs <code>x, x, odd</code>)</strong>:
+   - Clear if <code>x &gt;= 3</code> and total points removed <code>2*x + odd &gt;= 6</code> (or <code>x &lt;= 2</code> and <code>2*x + odd &gt;= 10</code>).
+   - <strong>Shared-pair check</strong>: If opponent also holds an <code>x</code>-pair (<code>x, x, odd_opp</code>), clear a visible <code>x</code> only if <code>odd &gt;= odd_opp + 2</code>. If <code>x</code> was drawn from stock (where rejecting also hands them <code>x</code>), clear unless <code>odd &lt; odd_opp - 4</code>, in which case bury <code>x</code> via Step 5 if possible.</li>
+<li><strong>Pair Building (<code>x</code> in <code>3..12</code>, <code>h &gt;= 3</code>, you hold a single <code>x</code> in a column with no keeper <code>&lt;= 2</code>, and not in opponent sprint mode)</strong>:
+   - Place <code>x</code> onto the highest safe other slot <code>old</code> in its twin's column (outside your own positive pairs and opponent-pair feeds) if the swap cost <code>x - old</code> (treating hidden <code>old</code> as <code>5</code>) is within budget:<ul>
+<li><strong>Visible discard</strong>: cost <code>&lt;= 2</code> for <code>3..8</code>, <code>&lt;= 3</code> for <code>9..10</code>, <code>&lt;= 4</code> for <code>11..12</code>.</li>
+<li><strong>Drawn from stock</strong>: cost <code>&lt;= 4</code> for <code>3..8</code>, <code>&lt;= 5</code> for <code>9..10</code>, <code>&lt;= 6</code> for <code>11..12</code>.</li>
+<li><strong>Mirror exception</strong>: If opponent already holds an <code>x</code>-pair, only build if cost <code>&lt;= 0</code> (saves points or breaks even).</li>
+</ul>
+</li>
+<li><strong>Ordinary Acceptance &amp; Placement (Exposed-First Patience)</strong>:
+   - <strong>Placement target</strong>: Put a kept card on <code>H</code> whenever <code>H &gt;= target_h</code>; otherwise exchange into a <strong>vault hidden slot</strong>.<ul>
+<li>Normal: <code>target_h = 3</code> (<code>4</code> if leading by <code>&gt;= 6</code>, to advance toward closing slightly faster).</li>
+<li>Two-hidden buffer (<code>h == 2</code>, <code>o &gt;= 2</code>, <code>MyEst &gt; 0</code>, and <code>MyEst + 8 &gt;= OppEst</code>): <code>target_h = 4</code>.</li>
+<li>Opponent sprint (<code>o == 1</code> with <code>OppEst &lt;= MyEst + 6</code>, or <code>o == 2</code> with <code>OppEst &lt;= MyEst + 2</code>): <code>target_h = 5</code>.</li>
+<li>Protect <code>0</code>-pairs and negative pairs from accidental clears if a safe <code>H</code> exists.</li>
+<li><strong>Visible discard</strong>: Take <code>-2..1</code> always; take <code>2</code> onto <code>H</code> if <code>H &gt;= 9</code> (or <code>H &gt;= 6</code> in two-hidden buffer); in opponent sprint, take <code>&lt;= 3</code> onto <code>H</code> if <code>H &gt;= 8</code>. Otherwise <strong>draw from stock</strong>.</li>
+<li><strong>Drawn from stock</strong>: Keep <code>-2..2</code> always; keep <code>3</code> onto <code>H</code> if <code>H &gt;= 9</code>; in two-hidden buffer, keep <code>&lt;= 4</code> onto <code>H</code> if <code>H - x &gt;= 5</code>; in opponent sprint, keep any <code>x</code> onto <code>H</code> if <code>H - x &gt;= 4</code>.</li>
+</ul>
+</li>
+<li><strong>Anti-Feed Denial (before rejecting a drawn card <code>x</code>)</strong>:
+   - If opponent holds a positive <code>x</code>-pair worth <code>G = 2*x + odd_opp &gt;= 12</code> points, price the denial benefit as <code>0.75 * (G - 4)</code>. Bury <code>x</code> on the slot <code>old</code> maximizing <code>deny + (old - x) + (2.5 if next to own x) - feed(old)</code> if net <code>&gt; 0</code>.</li>
+<li><strong>Reject &amp; Smart Flip</strong>: Otherwise discard <code>x</code> and flip the best non-pair hidden slot. (Anti-stall guard: after 56 consecutive non-revealing turns, force a hidden reveal/exchange.)</li>
+</ol>
+<hr />
+<h3>Rule 3 — Closing Zone (<code>h == 1</code> hidden card remaining)</h3>
+<p>Let <code>OppAfter = OppEst - ReplyGain</code>, where <code>ReplyGain = max(3, H_opp - 5)</code>, raised to opponent's clear value if your discard feeds their pair, or <code>max(H_opp, 5) - d_out</code> if you discard <code>d_out &lt;= 2</code>.</p>
+<ul>
+<li><strong>Linear doubling risk</strong>: For a closing score <code>S</code>:</li>
+<li>If <code>S &lt;= 0</code>: doubling risk is <strong>0</strong>, plus a <strong>+2.5</strong> zero-risk closing bonus.</li>
+<li>If <code>S &gt; 0</code>: cushion width <code>W = 6 + 2*o</code> (add <code>+3</code> for a blind flip). Linear doubling chance <code>P_dbl = clamp(0.5 * (1 - (OppAfter - S)/W), 0, 1)</code>. Risk penalty = <code>1.75 * P_dbl * S</code>.</li>
+<li><strong>Patient closing bias</strong>: Add <code>-1.5</code> to closing moves (net <code>+1.0</code> at <code>S &lt;= 0</code>), so you clean up remaining exposed junk before closing.</li>
+<li><strong>100-point match awareness</strong>: Add <code>+8</code> if closing likely pushes opponent <code>&gt;= 100</code> while you win; subtract <code>14 * P_dbl</code> if being doubled pushes you <code>&gt;= 100</code> to a loss; subtract <code>12</code> if even undoubled closing pushes you <code>&gt;= 100</code> to a loss.</li>
+<li><strong>Anti-stall ramp</strong>: Subtract <code>0.6 * (quiet - 24)</code> from non-closing exposed swaps once <code>quiet &gt;= 24</code>, and force closing at <code>quiet &gt;= 56</code> (guaranteeing zero 96-turn stalls).</li>
+<li><strong>On a drawn card <code>x</code></strong>, compare the 3 concrete moves directly and pick the highest net value:
+  1. <strong>Stay alive (exposed swap)</strong> onto best exposed slot <code>old</code>: <code>(old - x + clear) - feed(d_out) - low_discard_pen - pair_break_pen - stall_pen</code>. (Automatically parks a bad draw onto <code>H</code> when blind-closing would risk a large double.)
+  2. <strong>Exact close (exchange <code>x</code> into last hidden slot)</strong>: <code>(5 - x + clear) + CloseAdj(S_exact, blind=false)</code>.
+  3. <strong>Blind-flip close (reject <code>x</code> and flip last hidden slot)</strong>: <code>clear_ev + CloseAdj(ExposedSum + 5, blind=true, d_out=x)</code>.</li>
+<li><strong>On the visible discard <code>top</code></strong>:</li>
+<li>Take an immediate exposed positive clear worth <code>&gt;= 5</code> net.</li>
+<li>Otherwise compare <code>max(best exposed swap, exact close)</code> against the stock benchmark <code>max(2.0, H - 4.5)</code> (and <code>blind_close_adj + 2.2</code> when closing is safe). Take only if it beats the benchmark; otherwise <strong>draw from stock</strong>.</li>
+</ul>
+<hr />
+<h3>Rule 4 — Final Reply (<code>closer &gt;= 0</code>, opponent's final score <code>S_opp</code> is exact)</h3>
+<p>Score any resulting board by:
+- If <code>h == 0</code> (exact score <code>S_me</code>): <code>S_opp_eff - S_me</code> (with <code>S_opp_eff = 2*S_opp</code> if <code>S_opp &gt; 0 &amp;&amp; S_me &lt;= S_opp</code>), overriding to <code>±1000</code> if either cumulative match score reaches <code>100</code>.
+- If <code>h &gt;= 1</code>: linear doubling chance <code>P_dbl = clamp(0.5 * (1 + (S_opp + 0.5 - Mean)/W), 0, 1)</code> with <code>W = 6 + 2*h</code>, valuing the board at <code>S_opp + P_dbl * S_opp - Mean</code> (with 100-point match-end priority when opponent hits 100).
+- <strong>On a drawn card <code>x</code></strong>: Pick the highest-value slot exchange or reject+flip.
+- <strong>On the visible discard <code>top</code></strong>:
+  1. If <code>h == 1</code> and putting <code>top</code> on the hidden slot guarantees a <strong>match win</strong>, or guarantees <strong>doubling <code>S_opp &gt;= 5</code></strong> with <code>top &lt;= 5</code>: <strong>take immediately</strong>.
+  2. If <code>top &gt;= 3</code> completes a positive pair: <strong>take immediately</strong>.
+  3. Otherwise take if net utility gain beats the closed-form stock benchmark <code>max(1.8, 0.8 * (max(H, 5) - 3.5))</code> (scaled <code>1.35x</code> when within 8 points of <code>S_opp</code>); else <strong>draw from stock</strong>.</p>
+<hr />
+<h2>3. Public Research Rationale: Hypotheses, Interventions &amp; Ablations</h2>
+<h3>3.1 Baseline Audit &amp; Discovery Setup</h3>
+<p>All discovery runs stayed strictly inside <code>[1000000000, 1099999999]</code> with at most 1–2 concurrent CPU jobs, using cleanly partitioned seed blocks:
+- <strong>Smoke (<code>1000000000</code>, 100 pairs)</strong>, <strong>D1 (<code>1001000000</code>, 2,000 pairs)</strong>, <strong>D2 (<code>1002000000</code>, 5,000 pairs)</strong>, <strong>D3 (<code>1005000000</code>, 2,000 pairs)</strong>.
+- <strong>Untouched Independent Verification</strong>: <strong>Set V (<code>1050000000</code>, 30,000 pairs = 60,000 matches)</strong> vs <code>patient</code>, and <strong>Set V2 (<code>1060000000</code>, 5,000 pairs = 10,000 matches each)</strong> vs multiple rivals.
+- Primary holdout outside our discovery range is left entirely to the parent.</p>
+<p><strong>Key Finding #0 (Why frozen <code>v1</code> drops to 52.5–53.6% in <code>arena.hpp</code>)</strong>:
+On D1 (<code>R002</code>), <code>v1</code> vs <code>patient</code> scored <strong>52.48% ±1.43%</strong> with <strong>490 stalls in 4,000 matches (12.25%)</strong> (and <strong>53.65%</strong> with 1,273 stalls / 10,000 matches on V2, <code>R089</code>). In v1's original simulator, a forced-stock override broke quiet loops at 12 turns; in <code>arena.hpp</code>, there is no override, so mutual closing-guard stalemates hit the 96-quiet-turn stall limit and score 0 for hero. Even adding a simple anti-stall break to <code>v1</code> (<code>R010</code>, first 1,000 pairs of D1) raised it from ~52.5% to <strong>58.77%</strong> (0 stalls). Beyond stalls, <code>v1</code> only applied its lookup table on ~42% of pile turns (falling back to <code>patient</code> on the other 58%) and ignored doubling/match-end thresholds on final replies.</p>
+<h3>3.2 Evolution of the Policy (Discovery Trajectory)</h3>
+<div class="v2-results-wrap"><table class="v2-results">
+<thead>
+<tr>
+<th>Milestone</th>
+<th>Run ID</th>
+<th>Seed Set (Matches)</th>
+<th style="text-align: right;">W / T / L / Stalls</th>
+<th style="text-align: right;">Win Share vs <code>patient</code></th>
+<th>Key Intervention</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frozen <code>v1</code> baseline</td>
+<td><code>R002</code></td>
+<td>D1 (4,000)</td>
+<td style="text-align: right;">2,087 / 24 / 1,399 / 490</td>
+<td style="text-align: right;">52.48% ±1.43%</td>
+<td>Baseline in <code>arena.hpp</code> (12.25% stalls)</td>
+</tr>
+<tr>
+<td><code>G1_base</code> (first standalone)</td>
+<td><code>R003</code></td>
+<td>D1 (4,000)</td>
+<td style="text-align: right;">1,522 / 8 / 2,470 / 0</td>
+<td style="text-align: right;">38.15% ±1.44%</td>
+<td>Buggy <code>h==1</code> rule (diagnostic target)</td>
+</tr>
+<tr>
+<td>Phase isolation: <code>v1 + G1_mid</code></td>
+<td><code>R009</code></td>
+<td>D1/2 (2,000)</td>
+<td style="text-align: right;">1,133 / 6 / 631 / 230</td>
+<td style="text-align: right;">56.80% ±2.06%</td>
+<td>Proved mid-round beat <code>v1</code> (+4.3% despite stalls); isolated <code>h==1</code> bug (<code>R007</code> = 44.90%)</td>
+</tr>
+<tr>
+<td><code>G2_fixed_h1</code></td>
+<td><code>R011</code></td>
+<td>D1 (4,000)</td>
+<td style="text-align: right;">2,558 / 25 / 1,417 / 0</td>
+<td style="text-align: right;"><strong>64.26% ±1.40%</strong></td>
+<td>Fixed <code>h==1</code> (proper blind-flip vs exchange vs emergency park; 0 stalls)</td>
+</tr>
+<tr>
+<td><code>G3_combined</code></td>
+<td><code>R037</code></td>
+<td>D1 (4,000)</td>
+<td style="text-align: right;">2,762 / 19 / 1,219 / 0</td>
+<td style="text-align: right;"><strong>69.29% ±1.35%</strong></td>
+<td>Combined R1 winners: split opening, no-flip-pair, wider pair build, <code>target_h=6/7/5</code>, drawn <code>3</code> on <code>10+</code>, patient closing (<code>tempo=-2</code>, <code>dbl=1.5</code>)</td>
+</tr>
+<tr>
+<td><code>G4_combined</code></td>
+<td><code>R057</code></td>
+<td>D1 (4,000)</td>
+<td style="text-align: right;">2,828 / 12 / 1,160 / 0</td>
+<td style="text-align: right;"><strong>70.85% ±1.34%</strong></td>
+<td>Added <code>target_h=4/5/3</code>, rank-scaled pair build from <code>4</code>, <code>o==2</code> sprint, <code>dbl=1.75</code></td>
+</tr>
+<tr>
+<td><code>G4_100pct_manual</code></td>
+<td><code>R068</code></td>
+<td>D1 (4,000)</td>
+<td style="text-align: right;">2,953 / 14 / 1,033 / 0</td>
+<td style="text-align: right;"><strong>74.00% ±1.29%</strong></td>
+<td>Replaced <code>erf()</code> + 15-rank stock loops with pure manual linear doubling + stock benchmark (+3.15% jump!)</td>
+</tr>
+<tr>
+<td><code>G4_100pct_manual</code> (fresh D2)</td>
+<td><code>R070</code></td>
+<td>D2 (10,000)</td>
+<td style="text-align: right;">7,256 / 40 / 2,704 / 0</td>
+<td style="text-align: right;"><strong>72.76% ±0.83%</strong></td>
+<td>Confirmed +1.85% gain over <code>G4_combined</code> (<code>R069</code>: 70.91%) on fresh seeds</td>
+</tr>
+<tr>
+<td><code>G5_manual_full</code> (fresh D2)</td>
+<td><code>R071</code></td>
+<td>D2 (10,000)</td>
+<td style="text-align: right;">7,304 / 38 / 2,658 / 0</td>
+<td style="text-align: right;"><strong>73.23% ±0.83%</strong></td>
+<td>Added <code>pair_min_rank=3</code>, <code>target_h=3/4/3</code>, drawn <code>3</code> on <code>9+</code>, <code>tempo=-1.5</code></td>
+</tr>
+<tr>
+<td><code>G5_fixed_mu5</code> (zero counting)</td>
+<td><code>R072</code></td>
+<td>D2 (10,000)</td>
+<td style="text-align: right;">7,293 / 43 / 2,664 / 0</td>
+<td style="text-align: right;"><strong>73.15% ±0.83%</strong></td>
+<td>Removed all <code>v.unseen</code> deck counting (constant <code>5.0</code>) — only -0.08% cost!</td>
+</tr>
+<tr>
+<td><code>G5_mirror_build</code> (D2)</td>
+<td><code>R073</code></td>
+<td>D2 (10,000)</td>
+<td style="text-align: right;">7,316 / 37 / 2,647 / 0</td>
+<td style="text-align: right;"><strong>73.34% ±0.83%</strong></td>
+<td>Allowed break-even mirror pair building (+0.11%)</td>
+</tr>
+<tr>
+<td><strong><code>G5_Final</code> (INDEPENDENT V)</strong></td>
+<td><strong><code>R082</code></strong></td>
+<td><strong>V (60,000)</strong></td>
+<td style="text-align: right;"><strong>43,855 / 261 / 15,884 / 0</strong></td>
+<td style="text-align: right;"><strong>73.31% ±0.34%</strong></td>
+<td><strong>Frozen finalist (<code>fixed_mu5</code> + <code>mirror_build</code>) on untouched Set V</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.3 Key Component Ablations &amp; Strategic Discoveries</h3>
+<p>All single-factor ablations on D1 (2,000 paired seeds) and D2 (5,000 paired seeds) revealed five strong, synergistic mechanisms:</p>
+<ol>
+<li><strong>Exposed-First Patience ("Preserve Hidden Cards")</strong>:
+   - Moving <code>target_h</code> (the minimum exposed card replaced before burning a hidden slot) down from <code>8/9/7</code> (<code>R025</code>: 62.02%) → <code>7/8/6</code> (<code>R011</code>: 64.26%) → <code>6/7/5</code> (<code>R026</code>: 65.35%) → <code>4/5/3</code> (<code>R039</code>: 69.74%) → <code>3/4/3</code> (<code>R058</code>: 71.69%) produced monotonic gains. Removing lead-adaptivity (<code>R024</code>: fixed <code>7</code>) cost <code>-0.91%</code>.
+   - <em>Why</em>: In 2-player Skyjo, revealing hidden cards ends the round; swapping exposed cards does not. Preserving hidden cards buys more stock draws (positive option value), gives pairs time to clear, and keeps closing control in your hands.</li>
+<li><strong>Aggressive, Rank-Scaled Pair Building + Split Opening</strong>:
+   - Disabling pair building (<code>R018</code>) dropped win share by <strong>-2.86%</strong> (64.26% → 61.40%). Scaling build budgets by rank and extending down to rank <code>3</code> (<code>R047</code> = 70.28%, <code>R061</code> = 71.97%) added another <strong>+1.5–2.0%</strong>.
+   - Always splitting the opening across two columns (<code>R014</code>: 64.99%) beat always opening in the same column (<code>R013</code>: 63.99%) by <strong>+1.00%</strong>, because two clean columns double early pair-building opportunities.</li>
+<li><strong>Never Flip Inside an Existing Pair</strong>:
+   - Flipping the 3rd slot of a positive pair (<code>flip_pair_first=true</code>) lost <strong>-0.86%</strong> (<code>R011</code> 64.26% vs <code>R017</code> 65.12%). Flipping an unopposed <code>10, 10, ?</code> only clears ~7% of the time and ~35% of the time uncovers a low keeper that spoils the triple, whereas flipping elsewhere leaves the ~5-point hidden card to be wiped for free when the 3rd <code>10</code> arrives.</li>
+<li><strong>Why the Pure-Manual <code>h == 1</code> Rule Beat the 15-Rank Expectation Loop by +3.7% (<code>R066</code> vs <code>R057</code>)</strong>:
+   - This was our most surprising discovery. In <code>R057</code> (<code>G4_combined</code>, 70.85%), <code>h == 1</code> evaluated <code>Phase::pile</code> via a 1-step 15-rank average over stock draws. When trailing at <code>h == 1</code>, roughly half of stock draws force a temporary negative-EV "park" on an exposed card, pulling the 1-step stock average below 0 — which tricked the 15-rank loop into taking mediocre visible cards (<code>4, 5, 6</code>) instead of drawing for <code>-2..2</code>.
+   - Replacing that loop with the human benchmark (<code>max(2.0, H - 4.5)</code>, plus linear doubling risk <code>W = 6 + 2*o</code>) jumped win share from <strong>70.85% to 74.56%</strong> on D1 (<code>R066</code>) and from <strong>70.91% to 72.76%</strong> on fresh D2 (<code>R069</code> vs <code>R070</code>)!</li>
+<li><strong>Zero Deck Counting (<code>mu = 5.0</code>) Costs Virtually Nothing</strong>:
+   - Comparing exact unseen-pool mean (<code>R071</code>: 73.23%) against constant <code>H_EST = 5.0</code> with zero reads of <code>v.unseen</code> (<code>R072</code>: 73.15%) differed by just <strong>0.08%</strong> on 10,000 matches — well within noise (±0.83%) — making the strategy genuinely playable without card counting.</li>
+</ol>
+<h3>3.4 Dead Ends &amp; Rejected Ideas</h3>
+<ul>
+<li><strong>Naive <code>h == 1</code> threshold without parking (<code>R003</code>: 38.15%)</strong>: Early <code>G1_base</code> lacked emergency parking when <code>x &gt; H + 2</code> while trailing (forcing suicide blind-closes into doubles) and erroneously exchanged high drawn cards into <code>hslot</code> instead of rejecting+flipping when safe. Phase isolation (<code>R005</code>–<code>R010</code>) immediately exposed this single module as the entire -26% drop.</li>
+<li><strong>Building pairs of <code>2</code>s (<code>R074</code>: 70.78% vs <code>R071</code>: 73.23%, -2.45%)</strong>: Sharp cliff below rank 3; clearing <code>2, 2, odd</code> sacrifices two strong keepers and gifts the opponent a <code>2</code>.</li>
+<li><strong>Widening ordinary draws to 4–5 or visible takes to 3 (<code>R040</code>–<code>R044</code>)</strong>: Keeping drawn <code>4</code> on <code>11+</code> dropped <code>-0.99%</code>; keeping drawn <code>5</code> on <code>11+</code> dropped <code>-1.49%</code>; taking visible <code>3</code> dropped <code>-0.30%</code> to <code>-0.84%</code>. Keeping drawn <code>3</code> on <code>9+</code> (<code>R064</code>: +0.58%) was the exact profitable boundary.</li>
+<li><strong>Over-patient or rushed closing (<code>R033</code>, <code>R051</code>, <code>R052</code>)</strong>: <code>close_tempo = +4</code> dropped to 62.55%; <code>close_tempo = -4</code> dropped to 65.48%; <code>close_tempo = -6</code> collapsed to 60.59% by giving <code>patient</code> too many free turns. Sweet spot was <code>-1.5</code> to <code>-2.0</code>.</li>
+<li><strong>15-rank exact stock loop &amp; <code>erf()</code> CDF at <code>h == 1</code> (<code>R057</code>, <code>R069</code>)</strong>: Both slower and <strong>-1.85% to -3.7%</strong> weaker than the clean manual stock benchmark due to 1-step parking myopia.</li>
+</ul>
+<hr />
+<h2>4. Independent Within-Range Verification &amp; Multi-Rival Results</h2>
+<p>Frozen <code>G5_Final</code> (<a href="data/v2-research.zip">policy.hpp</a>) was evaluated on completely untouched seed ranges inside <code>[1000000000, 1099999999]</code>:</p>
+<div class="v2-results-wrap"><table class="v2-results">
+<thead>
+<tr>
+<th>Run ID</th>
+<th>Policy</th>
+<th>Rival</th>
+<th>Seed Range</th>
+<th style="text-align: right;">Pairs (Matches)</th>
+<th>W / T / L / Stalls</th>
+<th style="text-align: right;">Win Share</th>
+<th>95% CI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>R082</code></strong></td>
+<td><strong><code>G5_Final</code></strong></td>
+<td><strong><code>patient</code></strong></td>
+<td><strong><code>1050000000..1050029999</code></strong></td>
+<td style="text-align: right;"><strong>30,000 (60,000)</strong></td>
+<td><strong>43,855 / 261 / 15,884 / 0</strong></td>
+<td style="text-align: right;"><strong>73.31% ±0.34%</strong></td>
+<td><strong><code>[72.97%, 73.65%]</code></strong></td>
+</tr>
+<tr>
+<td><code>R083</code></td>
+<td><code>G5_Final</code></td>
+<td><code>v1</code></td>
+<td><code>1060000000..1060004999</code></td>
+<td style="text-align: right;">5,000 (10,000)</td>
+<td>6,354 / 48 / 3,598 / 0</td>
+<td style="text-align: right;">63.78% ±0.88%</td>
+<td><code>[62.90%, 64.66%]</code></td>
+</tr>
+<tr>
+<td><code>R084</code></td>
+<td><code>G5_Final</code></td>
+<td><code>mirror-counter</code></td>
+<td><code>1060000000..1060004999</code></td>
+<td style="text-align: right;">5,000 (10,000)</td>
+<td>7,392 / 44 / 2,564 / 0</td>
+<td style="text-align: right;">74.14% ±0.82%</td>
+<td><code>[73.32%, 74.96%]</code></td>
+</tr>
+<tr>
+<td><code>R085</code></td>
+<td><code>G5_Final</code></td>
+<td><code>tactical</code></td>
+<td><code>1060000000..1060004999</code></td>
+<td style="text-align: right;">5,000 (10,000)</td>
+<td>7,331 / 58 / 2,611 / 0</td>
+<td style="text-align: right;">73.60% ±0.82%</td>
+<td><code>[72.78%, 74.42%]</code></td>
+</tr>
+<tr>
+<td><code>R086</code></td>
+<td><code>G5_Final</code></td>
+<td><code>brisk</code></td>
+<td><code>1060000000..1060004999</code></td>
+<td style="text-align: right;">5,000 (10,000)</td>
+<td>7,799 / 44 / 2,157 / 0</td>
+<td style="text-align: right;">78.21% ±0.78%</td>
+<td><code>[77.43%, 78.99%]</code></td>
+</tr>
+<tr>
+<td><code>R087</code></td>
+<td><code>G5_Final</code></td>
+<td><code>adaptive</code></td>
+<td><code>1060000000..1060004999</code></td>
+<td style="text-align: right;">5,000 (10,000)</td>
+<td>7,520 / 48 / 2,432 / 0</td>
+<td style="text-align: right;">75.44% ±0.80%</td>
+<td><code>[74.64%, 76.24%]</code></td>
+</tr>
+<tr>
+<td><code>R088</code></td>
+<td><code>G5_Final</code></td>
+<td><code>G5_Final</code> (self)</td>
+<td><code>1060000000..1060004999</code></td>
+<td style="text-align: right;">5,000 (10,000)</td>
+<td>4,970 / 60 / 4,970 / 0</td>
+<td style="text-align: right;">50.00% ±0.00%</td>
+<td><code>[50.00%, 50.00%]</code></td>
+</tr>
+<tr>
+<td><code>R089</code></td>
+<td><code>v1</code></td>
+<td><code>patient</code></td>
+<td><code>1060000000..1060004999</code></td>
+<td style="text-align: right;">5,000 (10,000)</td>
+<td>5,338 / 53 / 3,336 / 1,273</td>
+<td style="text-align: right;">53.65% ±0.90%</td>
+<td><code>[52.75%, 54.54%]</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2>5. Audit Ledger, Reproducibility &amp; Limitations</h2>
+<h3>Audit Summary</h3>
+<p>Every simulation run executed in this investigation — smoke test, baselines, diagnostics, ablations, sweeps, and independent checks — is logged in <a href="data/gemini-trials.csv">audit_ledger.csv</a>:
+- <strong>Total runs</strong>: <code>89</code> (<code>R001</code>–<code>R089</code>), <strong>0 aborted runs</strong>, <strong>0 out-of-range seeds</strong>.
+- <strong>Total matches</strong>: <code>492,200</code> (<code>332,999</code> wins, <code>2,361</code> ties, <code>154,043</code> losses, <code>2,797</code> stalls).
+- <strong>Stalls</strong>: All <code>2,797</code> stalls occurred exclusively in <code>v1</code> baseline/diagnostic arms (<code>R001, R002, R005, R006, R008, R009, R089</code>). <strong>Every standalone Gemini policy (<code>G1</code>–<code>G5_Final</code>) recorded 0 stalls across all 464,000+ matches.</strong>
+- <strong>Seed reuse</strong>: Explicitly documented per row in <code>seed_reuse</code> (<code>D1</code>, <code>D2</code>, <code>D3</code> reused intentionally for low-variance paired discovery comparisons; <code>V</code> (<code>1050000000</code>) and <code>V2</code> (<code>1060000000</code>) used strictly once for frozen <code>G5_Final</code> verification).</p>
+<h3>Reproducibility</h3>
+<p>All deliverable source files live in <code>v2/gemini/</code>:
+- <a href="data/v2-research.zip">policy.hpp</a> — Frozen single-TU strategy (<code>namespace gemini</code>, global <code>gemini_move</code>).
+- <a href="data/v2-research.zip">harness.cpp</a> — Standalone runner &amp; audit logger calling <code>arena::run</code>.
+- <a href="data/gemini-trials.csv">audit_ledger.csv</a> — Complete match ledger (<code>R001</code>–<code>R089</code>).
+- <a href="gemini-research.html">report.md</a> — This report.</p>
+<p>To reproduce the 30,000-pair independent check of the frozen finalist from <code>v2/gemini</code>:</p>
+<pre><code class="language-sh">c++ -std=c++17 -O3 harness.cpp -o harness
+./harness VERIFY repro G5_Final gemini patient 30000 1050000000 none &quot;reproduce independent check&quot;
+</code></pre>
+<h3>Limitations</h3>
+<ol>
+<li><strong>Opponent distribution</strong>: Benchmarks measure performance against fixed heuristic bots (<code>patient</code>, <code>v1</code>, <code>mirror-counter</code>, <code>tactical</code>, <code>adaptive</code>, <code>brisk</code>). Best-response dynamics against an adaptive human who intentionally counters slow-play or mirrors pair-building aggressively remain open.</li>
+<li><strong>Human arithmetic at <code>h == 1</code> and Final Reply</strong>: While zero card counting and zero transcendental functions are required, the closing (<code>h == 1</code>) and final-reply rules still involve quick linear mental arithmetic (estimating <code>OppAfter</code>, cushion <code>W = 6 + 2*o</code>, and comparing 3 option scores). Humans approximating those thresholds to the nearest integer may see minor variance, though sensitivity checks (<code>R075</code>–<code>R077</code>) showed flat performance (<code>73.0%–73.2%</code>) across nearby threshold perturbations.</li>
+<li><strong>Anti-stall ramp</strong>: The 24/56 quiet-turn anti-stall ramp is calibrated to eliminate stalls cleanly under <code>arena.hpp</code>'s 96-quiet-turn rule; casual tabletop games without a formal turn-stall rule rarely reach 24 consecutive non-revealing turns.</li>
+</ol></section><footer><a href="v1.html">Frozen V1 guide</a><a href="#top">Back to top ↑</a></footer></main></body></html>

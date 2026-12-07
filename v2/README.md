@@ -22,7 +22,7 @@ bash v2/tournament.sh /tmp/skyjo-v2-reproduction
 python3 v2/analyze.py --control v2/results/reference-v1-patient.csv.gz v2/results/*.csv.gz
 ```
 
-The script compiles both independent submissions, freezes the strategy header hashes, selects a primary challenger and runs confirmation, transfer and phase comparisons. It copies the four previously generated V1 control files. To regenerate each control from source, compile `v2/validate.cpp` and run with `v1 patient 30000 2401000000`, `v1-legacy patient 30000 2401000000`, and `v1 patient 5000 2405000000` followed by either `96` or `384`. Pass stdout through `gzip -n` for deterministic compressed data. A matching standard-library shuffle is needed for byte-identical deals. The CSV parser validates seat pairing and final-score consistency before calculating intervals.
+The script compiles both independent submissions, freezes the strategy header hashes, selects a primary challenger and runs confirmation, transfer and phase comparisons. It copies the six previously generated V1 control files, including the voluntary-loop diagnostic. To regenerate each control from source, compile `v2/validate.cpp` and run with `v1 patient 30000 2401000000`, `v1-legacy patient 30000 2401000000`, and `v1 patient 5000 2405000000` followed by either `96` or `384`. Pass stdout through `gzip -n` for deterministic compressed data. A matching standard-library shuffle is needed for byte-identical deals. The CSV parser validates seat pairing and final-score consistency before calculating intervals.
 
 ## Browser adviser
 
@@ -34,4 +34,4 @@ c++ -O3 -std=c++17 v2/web-check.cpp -o /tmp/skyjo-web-check
 /tmp/skyjo-web-check | node v2/check-web.mjs visual-report/v2-policy.wasm
 ```
 
-The harness supplies exception-error handling and unsupported operating-system calls to the WASI reactor. Policy evaluation requires no server and makes no network requests after loading the module. The cross-check compares all three browser policy choices on public states sampled from 20 complete match attempts.
+The harness supplies exception-error handling and unsupported operating-system calls to the WASI reactor. Policy evaluation requires no server and makes no network requests after loading the module. The manual form uses the number of consecutive non-revealing exchanges. Both finalists use history only for that number. The cross-check compares all three browser policy choices on public states sampled from 20 complete match attempts.

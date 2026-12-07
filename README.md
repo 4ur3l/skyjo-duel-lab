@@ -1,6 +1,6 @@
 # How to win at two-player Skyjo
 
-**Current playing guide** · [The card-by-card META, with pair and closing exceptions](META.md). The study below documents an earlier strategy.
+**Current 1v1 guide** · [V2 turn guide](v2/GUIDE.md) · [Two-agent tournament report](v2/REPORT.md) · [Frozen V1 guide](META.md).
 
 For the classic 150-card Magilano game, with three identical face-up cards in a vertical column removed. The best policy in this study took good exchanges, built cheap positive pairs, and kept the last card hidden when closing would give the opponent a profitable reply. It won against every opponent in its nine-matchup validation set. The original comparison covers 312,000 complete matches, including 180,000 played on fresh seeds after selecting the patient policy. A game-theoretic optimal strategy for every deal remains open.
 

@@ -42,7 +42,7 @@ for opponent in patient v1 mirror-counter; do
 done
 run_match finalists-head-to-head gemini sol 30000 2404000000
 # These controls were produced before either finalist was submitted. Reuse identical frozen results.
-for control in reference-v1-patient legacy-v1-patient sensitivity-v1-96 sensitivity-v1-384; do
+for control in reference-v1-patient legacy-v1-patient sensitivity-v1-96 sensitivity-v1-384 loop-reference loop-voluntary; do
     if [[ ! -f "$out/$control.csv.gz" ]]; then cp "v2/results/$control.csv.gz" "$out/$control.csv.gz"; fi
 done
 for cutoff in 96 384; do

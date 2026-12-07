@@ -1,0 +1,3 @@
+file,hero,rival,first_seed,pairs,matches,wins,ties,losses,stalled_round,stalled_match,share,lower95,upper95,strict_win_rate,completed_share,upper_if_all_stalls_win,paired_gain,gain_lower95,gain_upper95
+selection-gemini.csv.gz,gemini,patient,2202000000,10000,20000,14659,82,5259,0,0,0.735,0.7291808687737066,0.7408191312262934,0.73295,0.735,0.735,,,
+selection-sol.csv.gz,sol,patient,2202000000,10000,20000,13815,89,6096,0,0,0.692975,0.6870835472941389,0.6988664527058611,0.69075,0.692975,0.692975,,,

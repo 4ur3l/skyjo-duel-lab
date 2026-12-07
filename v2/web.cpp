@@ -30,18 +30,20 @@ __attribute__((export_name("move"))) int web_move(int player,int phase,int own_s
         const int* e=events_in.data()+i;
         history.push_back({arena::EventType(e[0]),e[1],e[2],e[3],e[4],e[5],arena::Kind(e[6]),{e[7],e[8]}});
     }
+    // Both frozen strategies ask history only for the length of the trailing sequence
+    // of exposed exchanges. Encode that statistic for manual entries without a log.
+    if(quiet_hint>0 && history.empty()){
+        if(quiet_hint>=96)return -1;
+        for(int seat=0;seat<2;seat++)history.push_back({arena::EventType::opening,round,seat,0});
+        for(int i=0;i<quiet_hint;i++)history.push_back({arena::EventType::move,round,i%2,0});
+    }
     arena::View view{grids,counts_in,discards,history,{own_score,other_score},0,round,turn,closer,
                      stock_size,drawn,arena::Phase(phase)};
     arena::Action action;
     if(player==0)action=arena::classic(view,"v1");
 #ifndef WEB_BASELINE_ONLY
     else if(player==1)action=gemini_move(view);
-    else if(player==2){
-        // In manual entry the player supplies the one historical quantity Sol uses.
-        if(quiet_hint>=24 && closer<0 && view.phase!=arena::Phase::opening)
-            action=sol::LateRound(view,true).move();
-        else action=sol_move(view);
-    }
+    else if(player==2)action=sol_move(view);
 #endif
     else return -1;
     return view.legal(action)?int(action.kind)*16+action.slot+1:-1;
