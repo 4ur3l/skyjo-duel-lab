@@ -11,7 +11,7 @@ from pathlib import Path
 CREDIT = {"win": 1, "tie": .5, "loss": 0, "stalled_round": 0, "stalled_match": 0}
 
 
-def read(path):
+def read(path, reverse=False):
     opener = gzip.open if path.suffix == ".gz" else open
     outcomes = Counter()
     blocks = []
@@ -36,11 +36,15 @@ def read(path):
                     expected = "win" if ours < theirs else "loss" if ours > theirs else "tie"
                     if max(ours, theirs) < 100 or result != expected:
                         raise ValueError(f"{path}: inconsistent terminal result")
+                if reverse:
+                    result = {"win": "loss", "loss": "win"}.get(result, result)
                 outcomes[result] += 1
                 grades.append(CREDIT[result])
             blocks.append(sum(grades) / 2)
     if len(blocks) < 2:
         raise ValueError(f"{path}: need multiple paired seeds")
+    if reverse:
+        first_hero, first_rival = first_rival, first_hero
     return first_hero, first_rival, start, outcomes, blocks
 
 
@@ -50,8 +54,8 @@ def interval(blocks):
     return value, value-half, value+half
 
 
-def summarize(path, control=None):
-    hero, rival, start, counts, blocks = read(path)
+def summarize(path, control=None, reverse=False):
+    hero, rival, start, counts, blocks = read(path, reverse)
     n = 2*len(blocks)
     stalls = counts["stalled_round"]+counts["stalled_match"]
     share, lower, upper = interval(blocks)
@@ -72,10 +76,11 @@ def summarize(path, control=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--control", type=Path)
+    parser.add_argument("--reverse", action="store_true", help="Score the other player, retaining zero for stalls")
     parser.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args()
-    control = read(args.control) if args.control else None
-    out = [summarize(path, control) for path in args.files]
+    control = read(args.control, args.reverse) if args.control else None
+    out = [summarize(path, control, args.reverse) for path in args.files]
     writer = csv.DictWriter(sys.stdout, fieldnames=out[0])
     writer.writeheader()
     writer.writerows(out)

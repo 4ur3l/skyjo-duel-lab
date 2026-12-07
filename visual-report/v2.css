@@ -1,0 +1,16 @@
+header .brand{white-space:nowrap}.v2-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(24px,5vw,70px);align-items:center}
+.v2-hero h1{font-size:clamp(46px,7vw,84px)}.v2-hero h1 span{color:var(--red)}.v2-hero .lede{max-width:38rem}
+.scoreboard{padding:clamp(18px,3vw,32px);border-radius:16px;background:var(--felt);color:#fffbea}
+.scoreboard strong{display:block;font:800 clamp(48px,6vw,76px)/1 var(--display);letter-spacing:-.07em;color:var(--leaf)}
+.scoreboard p{margin-top:10px;line-height:1.42}.scoreboard a{font-weight:bold}.scoreboard small{display:block;margin-top:10px;color:#ddedd2}
+.guide-copy,.report-copy{max-width:900px}.guide-copy h3,.report-copy h3{margin:22px 0 8px}.guide-copy p,.report-copy p{margin:10px 0}
+.guide-copy ol,.guide-copy ul,.report-copy ul{padding-inline-start:23px}.guide-copy li,.report-copy li{padding-left:4px;margin-block:6px}
+.guide-copy h4,.report-copy h4{font:700 18px DM,Arial,sans-serif;margin:20px 0 7px}
+.v2-results-wrap{overflow-x:auto}.v2-results{width:100%}.v2-results th:first-child{width:auto}.v2-results td,.v2-results th{white-space:normal}
+a.jump{margin-right:18px}.summary-links{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:12px}
+#v2-answer{margin-bottom:8px}#card-table{margin-top:18px}.v2-chart{position:relative;margin:16px 0 12px;font-size:14px}.v2-chart .bar-row{display:grid;grid-template-columns:minmax(99px,26%) 1fr 55px;align-items:center;gap:10px;margin:8px 0}
+.v2-chart .track{position:relative;height:15px;border-radius:3px;background:#e4e6d7}.v2-chart .track:after{content:"";position:absolute;left:64%;top:-2px;bottom:-2px;border-left:2px dotted #8d422f}
+.v2-chart .fill{height:100%;background:#35705b;border-radius:3px}.v2-chart .bar-row.reference .fill{background:#9aa994}.v2-chart .figure-label{font-variant-numeric:tabular-nums;text-align:right}
+#evidence details{margin-top:14px}#evidence .hint{margin:8px 0}.formgrid label{min-width:0}#v2-history{width:100%}
+@media(max-width:740px){.v2-hero{grid-template-columns:1fr}.v2-results th,.v2-results td{font-size:13px}.v2-chart .bar-row{grid-template-columns:90px 1fr 51px;gap:7px}}
+@media print{.v2-hero{display:block}.scoreboard{background:transparent;color:var(--ink);padding:0}.scoreboard strong,.scoreboard small{color:var(--ink)}#adviser{display:none}}
