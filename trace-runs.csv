@@ -1,0 +1,6 @@
+a,b,seed_pairs,first_seed,matches,rounds,turns,forced_stock_turns,recycles,a_wins,ties,endgame_eligible_events,endgame_eligible_matches,endgames_exported,a_high_pair_opportunity_matches,a_repeat_opportunity_matches,b_high_pair_opportunity_matches,b_repeat_opportunity_matches
+patient,mirror,8000,130000000,16000,87760,2533658,3903,0,8016,106,3089,3089,1000,3434,1590,3446,1565
+patient,patient-no-denial,8000,131000000,16000,90603,2604533,3318,0,8887,120,3021,3021,1000,2830,1091,3488,1537
+patient,pair-builder,8000,132000000,16000,81441,2235566,834,0,9128,105,3384,3384,1000,3355,1533,8691,5577
+patient,hold-back,8000,133000000,16000,91491,2820869,4443,0,8784,107,1988,1988,1000,3102,1332,1449,247
+patient,greedy,8000,134000000,16000,72790,1964250,1,0,12564,69,2923,2923,1000,2433,977,583,13

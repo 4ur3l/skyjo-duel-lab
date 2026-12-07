@@ -1,0 +1,9 @@
+stratum,source_matches,source_rounds,hero_nonfinal_turns,all_eligible_turns,opportunities,matches_with,sampled_positions
+close-ahead,50000,275350,3840475,48752,363,363,200
+close-at-risk,50000,275350,3840475,48752,264,261,200
+mirror-own-third-higher,50000,275350,3840475,48752,709,700,200
+mirror-similar-thirds,50000,275350,3840475,48752,2568,2472,200
+mirror-other-third-higher,50000,275350,3840475,48752,675,651,200
+bury-opponent-target,50000,275350,3840475,48752,2009,1950,200
+uncontested-low,50000,275350,3840475,48752,22901,18030,200
+uncontested-high,50000,275350,3840475,48752,19263,16113,200
