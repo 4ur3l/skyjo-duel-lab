@@ -1,0 +1,39 @@
+round,variant,first_seed,pairs_per_opp,patient_pct,v1_vol_pct,mirror_counter_pct,v2_sol_frozen_pct,v2_gemini_fixed_pct,avg_pct,notes
+R0_dev,v2-gemini-frozen,3000000000,5000,73.70,,,,48.60,,Initial dev baseline on v3 engine (vs gfix H2H on 3000200000)
+R0_dev,v2-gemini-fixed,3000000000,5000,74.04,63.57,74.43,,50.00,,4 verified Gemini bugs fixed (+0.35 pp vs patient; 51.41% H2H vs frozen)
+R0_dev,v2-sol-frozen,3000000000,5000,69.68,,,,,,Initial dev baseline Sol frozen
+R0_dev,v2-sol-fixed,3000000000,5000,69.80,,,,,,4 verified Sol bugs fixed (+0.13 pp vs patient; 50.52% H2H vs frozen)
+R0_dev,v3.0_prototype,3000000000,5000,74.00,67.83,73.59,57.75,47.83,64.20,Initial combined prototype; exposed h1_pile_ev bias=0 leak vs gfix
+R1_ablate,gfix_base,3000300000,3000,74.67,63.05,74.63,,50.00,65.59,Component ablation control (4 opponents)
+R1_ablate,+v3_reply_only,3000300000,3000,75.33,63.66,75.42,,50.48,66.22,Exact h<=2 final-reply DP + unified match equity (+0.63 pp avg across all 4)
+R1_ablate,+v3_h1_only_b0,3000300000,3000,73.03,66.16,72.70,,48.04,64.98,Exact h==1 with bias=0: +3.11 vs v1-vol but -1.96 vs gfix
+R1_ablate,+v3_mid_only,3000300000,3000,74.52,63.02,73.96,,50.12,65.41,Mid-game prototype bundle before sub-ablation
+R1_sub,v3_reply_base,3000400000,3000,75.17,63.31,74.86,,50.18,65.88,Sub-feature ablation base
+R1_sub,+h1_dyn_mu,3000400000,3000,75.53,63.69,75.13,,50.54,66.22,Dynamic mu_h in h==1 (+0.34 pp avg)
+R1_sub,+h1_opp_col_ev,3000400000,3000,75.32,63.47,74.95,,50.17,65.98,Exact opponent final_column_ev in h==1 (+0.10 pp avg)
+R1_sub,+h1_normal_dbl,3000400000,3000,75.34,63.42,75.26,,50.22,66.06,Normal CDF doubling model with exact var_h (+0.18 pp avg)
+R1_sub,+h1_exact_flip,3000400000,3000,76.03,63.91,75.77,,50.88,66.64,Exact 15-rank blind-flip expectation in h==1 (+0.76 pp avg)
+R1_sub,+h1_pile_ev_b0,3000400000,3000,73.84,65.63,74.15,,47.72,65.34,Confirmed missing draw continuation bias at bias=0
+R1_sub,+h1_pile_ev_b2,3000400000,3000,76.02,64.12,76.21,,51.71,67.01,Exact 15-rank h==1 stock EV with bias=+2.0 (+1.13 pp avg)
+R1_sub,+h1_pile_ev_b4,3000400000,3000,75.42,63.79,76.53,,50.78,66.63,Bias=+4.0 overshoots optimal draw bias
+R1_sub,+mid_dyn_mu,3000400000,3000,75.25,63.48,74.74,,49.88,65.84,Dynamic mu_h in mid-game ordinary table slightly noisy; keep 5.0
+R1_sub,+mid_t2_copies,3000400000,3000,75.36,63.77,75.15,,50.78,66.27,Copy-scaled Tactic 2 pair-building budget (+0.39 pp avg)
+R1_sub,+mid_flip_copies,3000400000,3000,75.73,63.65,75.20,,50.52,66.27,Copy-weighted smart flip selection (+0.39 pp avg)
+R2_tune,v3.1_base_b2.0,3000500000,3000,77.56,65.68,76.68,59.83,52.46,66.44,Combined winning sub-features (5 opponents)
+R2_tune,h1_bias_1.5,3000500000,3000,77.59,65.62,76.92,59.97,53.12,66.64,Draw bias 1.5 beats 2.0 on 4/5 opponents and 5-opp avg (+0.20 pp; v1-voluntary 65.68% -> 65.62%)
+R2_tune,h1_tempo_-1.0,3000500000,3000,77.67,65.48,76.78,60.98,52.90,66.77,Less negative closing tempo improves 5-opp avg (+0.33 pp vs base; +1.15 pp vs Sol; v1-voluntary 65.68% -> 65.48%)
+R2_tune,h1_eq_quad_0.5,3000500000,3000,77.00,65.32,76.30,59.84,51.85,66.06,Match-equity quadrature in h==1 hurt; rejected
+R2_tune,+t2_h2_breakeven,3000500000,3000,77.88,65.46,76.78,60.02,52.38,66.50,Break-even pair building at h==2 when o>=3 (+0.06 pp avg)
+R3_tune,v3.2_b1.5_t-1.0,3000600000,3000,75.06,66.90,75.94,61.64,52.60,66.43,Round 3 base on disjoint seed block 3000600000
+R3_tune,b1.5_t-0.5,3000600000,3000,75.40,67.02,76.25,62.20,52.54,66.68,Tempo -0.5 improves avg (+0.25 pp) and Sol (+0.56 pp)
+R3_tune,+exact_opp_rep,3000600000,3000,75.20,67.29,76.29,61.25,52.72,66.55,Exact 1-ply opponent final-reply gain over stock_counts (+0.12 pp avg)
+R3_tune,+opp_low_feed_h1,3000600000,3000,75.17,67.28,75.81,61.67,52.69,66.53,Opponent-aware low-card discard denial at h==1 (+0.10 pp avg)
+R3_tune,+t2_horizon_scale,3000600000,3000,76.13,67.91,76.17,61.69,53.46,67.07,Remaining-turn horizon scaling min(h,o)/5 on T2 (+0.64 pp avg!)
+R4_val,v2-gemini-fixed_ctrl,3001000000,5000,74.32,63.33,74.40,59.10,50.00,64.23,5000-pair control on fresh dev seeds 3001000000+
+R4_val,v3.3_combined,3001000000,5000,77.17,67.23,77.73,62.37,53.22,67.55,Combined R3 winners (+3.32 pp avg over gfix across all 5 opponents!)
+R4_val,+break_dead_pair,3001000000,5000,77.17,67.23,77.73,62.37,53.22,67.55,Dead-pair rescue when unseen==0 (sound edge-case fix)
+R4_val,+all3_t2max_1.75,3001000000,5000,77.31,67.50,77.84,62.90,53.36,67.78,Higher early-game T2 cap (1.40/1.75) jumped all 5 opponents (+0.23 pp)
+R5_sel,v3.4_1.40_1.75,3001500000,5000,76.70,66.86,77.62,62.41,53.40,67.40,Final dev sweep on 3001500000+ (5000 pairs/opp)
+R5_sel,t2_1.60_2.00,3001500000,5000,77.17,67.07,77.95,62.86,54.09,67.83,+0.43 pp avg across all 5 opponents
+R5_sel,t2_1.80_2.25_FROZEN,3001500000,5000,77.13,67.19,78.08,62.88,54.22,67.90,SELECTED & FROZEN as v3-meta (hits smooth saturation plateau at 67.90%)
+R5_sel,t2_2.00_2.50,3001500000,5000,77.13,67.19,78.09,62.88,54.23,67.90,Confirmed plateau (identical to 1.80/2.25)

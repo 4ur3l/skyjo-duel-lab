@@ -186,8 +186,12 @@
         );
       if (res.source === "exact") {
         const pct = (n) => (n * 100).toFixed(2) + "%";
+        const heading = res.exactWin
+          ? " Exact match win share"
+          : " Estimated match equity (includes continuation rounds)";
         why +=
-          " Exact match win share given the entered counts: " +
+          heading +
+          " given the entered counts: " +
           (x === null
             ? "visible " +
               pct(res.discard.win) +
@@ -197,6 +201,8 @@
             : "this stock action " + pct(res.stock[x + 2].win) + ".");
       } else {
         const offered = x === null ? top : x;
+        const chosen =
+          x === null ? (res.take ? res.discard : null) : res.stock[x + 2];
         if (which === "table") {
           const highest = Math.max(-3, ...g.filter((card) => card < 20));
           if (x === null) {
@@ -214,7 +220,12 @@
             " Both of you hold this pair. Clearing puts another " +
             offered +
             " on top for their reply.";
-        } else if (res.tempo === -4) {
+        } else if (
+          res.tempo === -4 &&
+          chosen &&
+          !chosen.flip &&
+          g[chosen.slot] < 20
+        ) {
           why +=
             " An exposed exchange preserves your two hidden cards in this close round.";
         } else if (E.hasPair(opp, offered) && E.countHidden(opp) > 0) {

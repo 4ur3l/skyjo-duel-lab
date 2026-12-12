@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f3e8"><title>Two agents, one benchmark · Skyjo for two</title><link rel="stylesheet" href="meta.css"><link rel="stylesheet" href="v2.css"></head><body>
-<a class="skip" href="#main">Skip to guide</a><header id="top"><div class="wrap"><a class="brand" href="index.html"><i class="mark" aria-hidden="true"></i>Skyjo for two</a><nav aria-label="Sections"><a href="index.html">Turn guide</a><a href="v2-research.html">Research</a><a href="data/v2-research.zip">Evidence ZIP</a></nav></div></header><main class="wrap" id="main"><section class="report-copy"><h1>Two agents, one benchmark</h1><figure class="v2-chart" aria-label="Win share against patient. Dotted marks show the 64 percent target."><div class="bar-row reference"><span>Frozen V1, original rules</span><div class="track"><div class="fill" style="width:61.995%"></div></div><b class="figure-label">61.99%</b></div><div class="bar-row reference"><span>V1, new rules</span><div class="track"><div class="fill" style="width:54.007%"></div></div><b class="figure-label">54.01%</b></div><div class="bar-row "><span>Gemini Neon High</span><div class="track"><div class="fill" style="width:73.021%"></div></div><b class="figure-label">73.02%</b></div><div class="bar-row "><span>GPT Sol xhigh</span><div class="track"><div class="fill" style="width:69.172%"></div></div><b class="figure-label">69.17%</b></div><figcaption class="hint">Dotted line at 64%. Each row covers 60,000 matches. The rule change affected V1’s stall rate.</figcaption></figure><p><strong>Gemini 4 Neon High’s strategy achieved 73.02% match win share against patient.</strong> The 95% interval was <strong>72.68%–73.36%</strong> on 60,000 fresh matches. The lower endpoint beat the agreed 64% target by <strong>8.68 percentage points</strong>. GPT‑6.2 Sol xhigh scored <strong>69.17%</strong> on the same deals. Both finished every match. <a href="index.html">V2 playing guide</a> · <a href="worksheet.html">Decision worksheet</a> · <a href="data/v2-matchups.csv">Final match statistics</a></p>
-<h3>Same deals, same opponents</h3>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f3e8"><meta name="description" content="Benchmark results, phase ablations, and research summary for the V2 two-player Skyjo tournament (Gemini 4 Neon High vs GPT-6.2 Sol xhigh)."><title>Two agents, one benchmark · Skyjo for two</title><link rel="stylesheet" href="meta.css"><link rel="stylesheet" href="v2.css"></head><body>
+<a class="skip" href="#main">Skip to guide</a><header id="top"><div class="wrap"><a class="brand" href="index.html"><i class="mark" aria-hidden="true"></i>Skyjo for two</a><nav aria-label="Sections"><a href="index.html">Turn guide</a><a href="v2-research.html">Research</a><a href="data/v2-research.zip" download title="Download 4.7 MB ZIP archive">Evidence ZIP</a></nav></div></header><main class="wrap" id="main"><section class="report-copy"><h1>Two agents, one benchmark</h1><figure class="v2-chart" aria-label="Win share against patient. Dotted marks show the 64 percent target."><div class="bar-row reference"><span>Frozen V1, original rules</span><div class="track"><div class="fill" style="width:61.995%"></div></div><b class="figure-label">62.00%</b></div><div class="bar-row reference"><span>V1, new rules</span><div class="track"><div class="fill" style="width:54.007%"></div></div><b class="figure-label">54.01%</b></div><div class="bar-row "><span>Gemini 4 Neon High</span><div class="track"><div class="fill" style="width:73.021%"></div></div><b class="figure-label">73.02%</b></div><div class="bar-row "><span>GPT‑6.2 Sol xhigh</span><div class="track"><div class="fill" style="width:69.172%"></div></div><b class="figure-label">69.17%</b></div><figcaption class="hint">Dotted line at 64%. Each row covers 60,000 matches. The rule change affected V1’s stall rate.</figcaption></figure><p><strong>Gemini 4 Neon High’s strategy achieved 73.02% match win share against patient.</strong> The 95% interval was <strong>72.68%–73.36%</strong> on 60,000 fresh matches. The lower endpoint beat the agreed 64% target by <strong>8.68 percentage points</strong>. GPT‑6.2 Sol xhigh scored <strong>69.17%</strong> on the same deals. Both finished every match. <a href="index.html">V2 playing guide</a> · <a href="worksheet.html">Decision worksheet</a> · <a href="data/v2-matchups.csv" download>Final match statistics</a></p>
+<h2>Same deals, same opponents</h2>
 <p>The selection screen on 10,000 separate seat pairs gave Gemini 73.50% and Sol 69.30% against patient. That selected Gemini before either confirmation score was examined. Each cell below then used 30,000 fresh deal seeds played from both seats. The two policies faced a given opponent on identical shuffles. Intervals are approximate 95% intervals for seat-pair means. A tie counts as half a win.</p>
 <div class="v2-results-wrap"><table class="v2-results">
 <thead>
@@ -28,19 +28,20 @@
 </tr>
 <tr>
 <td>The other finalist</td>
-<td style="text-align: right;"><strong>56.60%</strong> (56.24–56.96)</td>
-<td style="text-align: right;">43.40% (43.04–43.76)</td>
+<td style="text-align: right;"><strong>56.60%</strong> (56.23–56.96)</td>
+<td style="text-align: right;">43.40% (43.04–43.77)</td>
 </tr>
 </tbody>
 </table></div>
 <p>The head-to-head row describes one contest from both seats’ perspectives. Against patient, Gemini recorded <strong>43,687 wins, 251 ties and 16,062 losses</strong>. Its outright win rate was <strong>72.81%</strong>. Sol recorded <strong>41,357 wins, 292 ties and 18,351 losses</strong>, an outright win rate of <strong>68.93%</strong>. Neither finalist stalled in any of these matchups. Compared with V1 playing patient under the same rules on the same deals, the paired gain was <strong>19.01 points</strong> for Gemini (95% interval 18.53–19.50) and <strong>15.17 points</strong> for Sol (14.68–15.65).</p>
-<h3>Which change mattered most?</h3>
+<h2>Which change mattered most?</h2>
 <p>I played five versions of the same player against patient on the same 7,500 paired seeds. Each version started with V1 and used Gemini's rules for the named part of the game. For this experiment, “late” begins when either side has two or fewer hidden cards or the opponent has closed.</p>
 <div class="v2-results-wrap"><table class="v2-results">
 <thead>
 <tr>
 <th>Which decisions used Gemini's rules</th>
 <th style="text-align: right;">Win share</th>
+<th style="text-align: right;">Completed-match win share</th>
 <th style="text-align: right;">Change from V1 in percentage points (95% interval)</th>
 <th style="text-align: right;">Stalls in 15,000 matches</th>
 </tr>
@@ -49,23 +50,27 @@
 <tr>
 <td>None</td>
 <td style="text-align: right;">54.09%</td>
+<td style="text-align: right;">61.90%</td>
 <td style="text-align: right;">—</td>
 <td style="text-align: right;">1,892</td>
 </tr>
 <tr>
 <td>Opening reveals only</td>
 <td style="text-align: right;">54.84%</td>
+<td style="text-align: right;">62.37%</td>
 <td style="text-align: right;">+0.75 (−0.22 to +1.72)</td>
 <td style="text-align: right;">1,811</td>
 </tr>
 <tr>
 <td>Middle turns only</td>
 <td style="text-align: right;">59.63%</td>
+<td style="text-align: right;">66.56%</td>
 <td style="text-align: right;">+5.54 (+4.53 to +6.54)</td>
 <td style="text-align: right;">1,563</td>
 </tr>
 <tr>
 <td>Late turns and final replies only</td>
+<td style="text-align: right;"><strong>69.18%</strong></td>
 <td style="text-align: right;"><strong>69.18%</strong></td>
 <td style="text-align: right;"><strong>+15.09 (+14.21 to +15.97)</strong></td>
 <td style="text-align: right;"><strong>0</strong></td>
@@ -73,13 +78,14 @@
 <tr>
 <td>Entire game</td>
 <td style="text-align: right;"><strong>73.25%</strong></td>
-<td style="text-align: right;"><strong>+19.16 (+18.19 to +20.13)</strong></td>
+<td style="text-align: right;"><strong>73.25%</strong></td>
+<td style="text-align: right;"><strong>+19.16 (+18.18 to +20.13)</strong></td>
 <td style="text-align: right;"><strong>0</strong></td>
 </tr>
 </tbody>
 </table></div>
-<p>If you change one part of your play, start with the last two hidden cards. After a stock draw, evaluate replacing an exposed card, closing with a known card, and closing with a blind flip separately. The late-only comparison includes stall avoidance, score doubling, denial and the last reply together. The isolated opening estimate crosses zero. Choosing two columns fits the winning policy, while the size of an opening-only benefit remains uncertain. <a href="data/v2-phases.csv">Paired phase comparisons</a></p>
-<h3>How the agents searched</h3>
+<p>If you change one part of your play, start with the last two hidden cards. After a stock draw, evaluate replacing an exposed card, closing with a known card, and closing with a blind flip separately. The late-only overall gain (+15.09 pp) bundles stall elimination (~6 pp, since V1's stalls happen in late play) with late-game skill (+7.28 pp on completed matches over None's 61.90%, compared with +4.67 pp for middle turns on completed matches). The isolated opening estimate crosses zero. Choosing two columns fits the winning policy, while the size of an opening-only benefit remains uncertain. <a href="data/v2-phases.csv" download>Paired phase comparisons</a></p>
+<h2>How the agents searched</h2>
 <div class="v2-results-wrap"><table class="v2-results">
 <thead>
 <tr>
@@ -108,14 +114,14 @@
 <h3>Gemini 4 Neon High</h3>
 <p>Gemini divided the game into opening reveals, turns with several hidden cards, the last hidden card, and the opponent's final reply. Its first standalone player scored only <strong>38.15%</strong> in discovery. Comparing phases against V1 exposed a specific failure: after drawing an awkward card with one hidden cell, the bot could close into a double even when an exposed exchange could keep the round open. Pricing all three options brought the revised combination to <strong>64.26%</strong> on that discovery set.</p>
 <p>It then tested split openings, how cheaply to buy a pair, where to put low cards and when to give up a high exposed card. Its finalist will trade away an ordinary exposed 3 while preserving a hidden cell. It lets a drawn second copy cost more than a visible second copy. It tightens that budget to break-even when the other player already has the pair. It concentrates low cards in the same column and avoids flipping underneath an existing pair when another hidden cell is available.</p>
-<p>A simpler combined late rule replaced a 15-rank forecast and a more elaborate doubling calculation with a stock benchmark and linear risk estimate. It scored <strong>72.76% versus 70.91%</strong> for the earlier combination on the agent's second deal set. Extending deliberate pair building down to 2s performed worse in its search. Replacing the unseen-card mean with a flat five changed one discovery score by just 0.08 points. The submitted policy therefore needs both visible grids, current offer or draw, cumulative scores, closure status, and the length of the current run of face-up exchanges. It can be played without counting buried ranks.</p>
+<p>A simpler combined late rule replaced a 15-rank forecast and a more elaborate doubling calculation with a stock benchmark and linear risk estimate. It scored <strong>72.76% versus 70.91%</strong> for the earlier combination on the agent's second deal set. Extending deliberate pair building down to 2s performed worse in its search. Replacing the unseen-card mean with a flat five changed one discovery score by just 0.09 points. The submitted policy therefore needs both visible grids, current offer or draw, cumulative scores, closure status, and the length of the current run of face-up exchanges. It can be played without counting buried ranks.</p>
 <p>Gemini's own independent patient check produced 43,855 wins, 261 ties, 15,884 losses and zero stalls. Its ledger records each experiment and seed range. The retained harness reproduces the frozen policy. The earlier Gemini variant implementations were not separately archived, so their intermediate comparisons are supported by the logs rather than by independently replayable source snapshots. <a href="gemini-research.html">Gemini's full strategy and experiments</a> · <a href="data/gemini-trials.csv">Gemini's trial ledger</a></p>
 <h3>GPT‑6.2 Sol xhigh</h3>
 <p>Sol started from V1’s reluctance to accept middling cards. It tested which exposed card deserves a low draw, whether to build pairs of zeros, and how much to charge a move that could double the closer. It varied those decisions in batches on identical deals. Letting a low card replace an exposed <strong>4</strong> instead of waiting for a 7, and allowing a zero pair, each reached about 64% in individual screens. Accepting ordinary visible 3s fell to 57.60%. During the late-game screens, a higher charge for possible doubling and requiring a visible discard to beat the stock alternative by two evaluation points improved the result. The final rule estimates the value of stock from two reference draws, a 0 with weight one-third and a 7 with weight two-thirds.</p>
 <p>Its 246 fully logged invocations covered <strong>3,698,500 match executions</strong> on <strong>114,750 distinct seed pairs</strong>. That includes smoke and parity checks, repeats, and both sides of its own confirmation. Two earlier invocations ran another 12,200 matches, but the result parser failed. Sol reconstructed their counts by deterministic reruns and excluded them from its fully logged total. All draws and targets in the submitted policy use the public view. Its strategy checked remaining rank counts for a certain terminal win. It also counted consecutive turns without reveals and used 24 as its personal limit.</p>
 <p>On its private fresh block against patient, Sol recorded 82,663 wins, 621 ties, 36,716 losses and zero stalls in 120,000 matches. That was <strong>69.14%</strong> with a 95% interval of <strong>68.90%–69.39%</strong>. The parent confirmation below uses a separate block. <a href="sol-research.html">Sol's full play sheet and research report</a> · <a href="data/sol-trials.csv">Sol's trial ledger</a></p>
 <p>A recorded turn illustrates the placement change. The visible discard was −2. Sol's exposed columns included <strong>2 · 1 · 0</strong> and <strong>6 · 1 · ?</strong>. The opponent had no pair. V1 put the −2 into the unknown cell under the 6 and 1. Sol took out the 6, secured an eight-point saving and kept the hidden cell for a later flip. Both policies were evaluated on that identical public board.</p>
-<h3>What changed between V1 and V2</h3>
+<h2>What changed between V1 and V2</h2>
 <p>Both players now choose both opening cells and receive the entire public match history. The same C++ interface enumerates legal actions for every phase. A player commits to taking the visible discard or drawing stock before it sees the stock rank. After a draw it can exchange into any live cell or reject and flip any hidden one. Both players can receive the complete public outcome of each turn and each round, including the last.</p>
 <p>The earlier simulator broke prolonged exchanges by forcing a stock draw after 12 non-revealing actions. V2 lets both players keep exchanging. For a finite experiment, 96 consecutive non-revealing moves stop the match with a recorded stall. A stall receives zero credit toward the target. The analysis also reports results among completed games and the upper bound obtained by assigning every stall to the strategy.</p>
 <div class="v2-results-wrap"><table class="v2-results">
@@ -149,11 +155,11 @@
 </tbody>
 </table></div>
 <p>V1 earned 61.60% among its 52,600 completed matches under V2 rules. Of the 7,400 stalled positions, the former rule had turned 4,671 into wins, 45 into ties, and 2,684 into losses on the same seeds. A new strategy could therefore gain by managing repeated exchanges, playing better in ordinary positions, or both. On another 10,000 V1 matches, extending the stall cutoff to 384 produced identical results for every seat and seed.</p>
-<h3>How the games were checked</h3>
+<h2>How the games were checked</h2>
 <p>With V1's anti-loop rule temporarily restored by a test adapter, both final totals matched the frozen simulator exactly in 500 matches. The public-state tests also checked all legal action counts and card conservation at 5,946 actual decision points. They exercised legal non-default opening choices, both seats' view of the opening, negative clears, discard burial, recycling, final replies, terminal notifications, an illegal action and an intentionally infinite exchange.</p>
-<h3>Selection and statistical test</h3>
+<h2>Selection and statistical test</h2>
 <p>Both agents received the same 1v1 engine, frozen V1 guide and patient opponent. Each had a disjoint search seed range. Their task was to supply a deterministic policy with instructions a person could execute. The parent registered the selection and primary-test procedure in commit <strong>f43ceea</strong>, before inspecting either finalist.</p>
 <p>The selection opponent was patient. Both frozen candidates played 10,000 fresh seed pairs there. The better conservative win share determined the challenger for a separate confirmation on 30,000 fresh seed pairs. Each pair uses the same round shuffles twice with the strategies swapping seats. A win earns 1, a tie earns ½, a loss or stall earns zero. The approximate two-sided 95% interval uses the variation between independent seed-pair averages. The success criterion was a lower endpoint above 64%. The runner-up's measurements and the other opponent matchups provide context. They do not choose the primary challenger after confirmation.</p>
 <p>In the voluntary-loop control, V1 alone chose stock after twelve face-up exchanges while patient remained free to keep exchanging. V1 scored <strong>60.06%</strong> with zero stalls, versus <strong>54.03%</strong> without that convention on the same 15,000 matches. The paired gain was <strong>6.03 percentage points</strong> (95% interval 5.60–6.45). On the separate 10,000-match cutoff check, the Gemini finalist scored <strong>73.18%</strong> both at 96 and at 384 non-reveals, with zero stalls.</p>
-<h3>Using the result at a real table</h3>
-<p>The measured rate belongs to the complete written policy and the named programmed opponent. A person rounding the late-game math may choose differently. The interactive adviser runs the actual frozen functions and can show every possible rank for the same board. I checked its outputs against native C++ on <strong>541 public positions</strong> covering opening, pile choice and observed draws. All <strong>1,623 policy decisions</strong> matched, both with event history and with the manually entered public summary. The same fixed policies faced each other throughout the tournament. Repeated matches against a human adapting to the guide have a different opponent distribution. <a href="data/v2-research.zip">Simulator and reproduction commands</a> · <a href="protocol.html">Registered protocol</a></p></section><footer><a href="v1.html">Frozen V1 guide</a><a href="#top">Back to top ↑</a></footer></main></body></html>
+<h2>Using the result at a real table</h2>
+<p>The measured rate belongs to the complete written policy and the named programmed opponent. A person rounding the late-game math may choose differently. The interactive adviser runs the actual frozen functions and can show every possible rank for the same board. I checked its outputs against native C++ on <strong>541 public positions</strong> covering opening, pile choice and observed draws. All <strong>1,623 policy decisions</strong> matched, both with event history and with the manually entered public summary. The same fixed policies faced each other throughout the tournament. Repeated matches against a human adapting to the guide have a different opponent distribution. <a href="data/v2-research.zip" download>Simulator and reproduction commands (4.7 MB ZIP)</a> · <a href="protocol.html">Registered protocol</a></p></section><footer><a href="v1.html">Frozen V1 guide</a><a href="#top">Back to top ↑</a></footer></main></body></html>

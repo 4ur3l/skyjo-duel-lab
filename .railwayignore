@@ -1,0 +1,11 @@
+.git/
+.herenow/
+build/
+.DS_Store
+**/.DS_Store
+**/__pycache__/
+visual-report/
+results/
+archive/**/results/
+*.csv
+*.md

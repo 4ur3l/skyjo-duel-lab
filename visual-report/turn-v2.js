@@ -16,15 +16,19 @@
     if (groups.length !== 4)
       throw Error("Enter four vertical columns per player, separated by /.");
     return groups.flatMap((col) => {
-      if (/^[×x]$/i.test(col.trim())) return [REMOVED, REMOVED, REMOVED];
-      const cells = col
-        .trim()
-        .split(/[\s,]+/)
-        .map((t) => (t === "?" ? HIDDEN : card(t)));
-      if (cells.length !== 3)
+      const trimmed = col.trim();
+      if (/^[×x.]$/i.test(trimmed)) return [REMOVED, REMOVED, REMOVED];
+      const tokens = trimmed.split(/[\s,]+/);
+      if (tokens.length !== 3)
         throw Error(
-          "Use three cards in each column, or × for a column already cleared.",
+          "Use three cards in each column, or × (or .) for a column already cleared.",
         );
+      if (tokens.every((t) => t === ".")) return [REMOVED, REMOVED, REMOVED];
+      if (tokens.some((t) => t === "."))
+        throw Error(
+          "Use . only for a fully cleared column (either . or . . .), not mixed with cards.",
+        );
+      const cells = tokens.map((t) => (t === "?" ? HIDDEN : card(t)));
       if (cells[0] !== HIDDEN && cells.every((n) => n === cells[0]))
         throw Error(
           "An exposed triple clears immediately. Use × for that column and count the triple in the discard pile.",
@@ -33,9 +37,10 @@
     });
   }
   function whole(v, label) {
-    if (!v.trim() || !Number.isSafeInteger(+v))
+    const trimmed = v.trim().replaceAll("−", "-");
+    if (!/^-?\d+$/.test(trimmed) || !Number.isSafeInteger(+trimmed))
       throw Error("Enter a whole number for " + label + ".");
-    return +v;
+    return +trimmed;
   }
   const badInput = () => {
     throw Error(
@@ -59,9 +64,25 @@
   async function load() {
     if (!engine) {
       engine = (async () => {
-        const response = await fetch("v2-policy.wasm");
+        let response;
+        try {
+          response = await fetch("v2-policy.wasm");
+        } catch {
+          if (location.protocol === "file:") {
+            throw Error(
+              "Browsers block loading v2-policy.wasm from file:// URLs. Serve visual-report/ locally — for example: python3 -m http.server 8000 — and open http://localhost:8000/.",
+            );
+          }
+          throw Error(
+            "Could not fetch v2-policy.wasm. Make sure this page is served over HTTP(S) alongside v2-policy.wasm.",
+          );
+        }
         if (!response.ok)
-          throw Error("The strategy module could not be loaded.");
+          throw Error(
+            "The strategy module (v2-policy.wasm) could not be loaded (HTTP " +
+              response.status +
+              ").",
+          );
         const { instance } = await WebAssembly.instantiate(
           await response.arrayBuffer(),
           imports,
@@ -87,8 +108,6 @@
       ];
     const where =
       "column " + (Math.floor(slot / 3) + 1) + ", " + labels[slot % 3];
-    if (type === 0)
-      return ["Reveal " + where + ".", "This is an opening reveal."];
     if (type === 4)
       return [
         "Reject the " + signed(incoming) + " and flip " + where + ".",
@@ -128,14 +147,29 @@
         policy = +element("v2-player").value;
       const ownTotal = whole(element("v2-own-total").value, "your score");
       const otherTotal = whole(element("v2-other-total").value, "their score");
-      if (ownTotal >= 100 || otherTotal >= 100)
+      if (![0, 1, 2].includes(policy))
+        throw Error("Choose a valid strategy from the player menu.");
+      if (
+        ownTotal < -9999 ||
+        ownTotal >= 100 ||
+        otherTotal < -9999 ||
+        otherTotal >= 100
+      )
         throw Error(
-          "Enter cumulative scores before this round, both below 100.",
+          "Enter cumulative scores before this round between −9,999 and 99.",
         );
-      if (!own.includes(HIDDEN)) throw Error("Your board has already closed.");
+      const ownHidden = own.filter((n) => n === HIDDEN).length;
+      const oppHidden = opp.filter((n) => n === HIDDEN).length;
+      if (ownHidden === 0) throw Error("Your board has already closed.");
+      if (ownHidden > 10 || oppHidden > 10)
+        throw Error(
+          "Complete the two-card opening reveal first: each player must have at most 10 hidden cards (at least 2 revealed or cleared).",
+        );
       const old = element("v2-pile").value.trim();
       const discards = old ? old.split(/[\s,]+/).map(card) : [];
       discards.push(top);
+      if (discards.length > 150)
+        throw Error("Too many cards in the discard history (maximum 150).");
       const counts = [5, 10, 15, ...Array(12).fill(10)];
       for (const n of [...own, ...opp, ...discards, ...(x === null ? [] : [x])])
         if (n < 20 && --counts[n + 2] < 0)
@@ -144,7 +178,9 @@
               signed(n) +
               ". Check the board and discard history.",
           );
-      const holes = [...own, ...opp].filter((n) => n === HIDDEN).length;
+      if (counts.some((n) => n < 0))
+        throw Error("Unseen rank counts cannot be negative. Check your entries.");
+      const holes = ownHidden + oppHidden;
       const stockSize = counts.reduce((a, n) => a + n, 0) - holes;
       if (stockSize < 0 || (x === null && stockSize === 0))
         throw Error(
@@ -210,22 +246,26 @@
             if (remaining.some((n) => n < 0) || left < (afterDraw ? 0 : 1)) {
               td.textContent = "No copy available";
             } else {
-              write(e.counts_ptr(), remaining);
-              write(e.discards_ptr(), stack);
-              const move = e.move(
-                policy,
-                afterDraw ? 2 : 1,
-                ownTotal,
-                otherTotal,
-                lastRound,
-                turn,
-                opp.includes(HIDDEN) ? -1 : 1,
-                left,
-                afterDraw ? rank : -99,
-                stack.length,
-                quiet,
-              );
-              td.textContent = describe(move, own, rank)[0];
+              try {
+                write(e.counts_ptr(), remaining);
+                write(e.discards_ptr(), stack);
+                const move = e.move(
+                  policy,
+                  afterDraw ? 2 : 1,
+                  ownTotal,
+                  otherTotal,
+                  lastRound,
+                  turn,
+                  opp.includes(HIDDEN) ? -1 : 1,
+                  left,
+                  afterDraw ? rank : -99,
+                  stack.length,
+                  quiet,
+                );
+                td.textContent = describe(move, own, rank)[0];
+              } catch {
+                td.textContent = "Unavailable";
+              }
             }
             tr.append(td);
           }

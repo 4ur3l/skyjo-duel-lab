@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Play 1v1 Skyjo against all 12 C++ v1/v2/v3 AI strategies with a live v3-meta §6 Playbook Coach." />
+  <title>Skyjo 1v1 Arena — Live v3-meta Coach</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">SKYJO</div>
+      <div>
+        <h1>1v1 Arena &amp; META Coach</h1>
+        <p class="subtitle">Official C++17 v3 Engine · Live §6 Playbook Guidance</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <label class="control-group">
+        <span>Opponent AI</span>
+        <select id="opponent-select" aria-label="Choose opponent strategy">
+          <optgroup label="v3 Champion">
+            <option value="v3-meta" selected>v3-meta (Champion · 77.6% vs patient)</option>
+          </optgroup>
+          <optgroup label="v2 Finalists (Bug-Fixed)">
+            <option value="v2-gemini-fixed">v2-gemini-fixed (74.5% vs patient)</option>
+            <option value="v2-sol-fixed">v2-sol-fixed (69.7% vs patient)</option>
+          </optgroup>
+          <optgroup label="v2 Finalists (Frozen)">
+            <option value="v2-gemini-frozen">v2-gemini-frozen (73.6% vs patient)</option>
+            <option value="v2-sol-frozen">v2-sol-frozen (69.6% vs patient)</option>
+          </optgroup>
+          <optgroup label="v1 &amp; Baselines">
+            <option value="v1-voluntary">v1-voluntary (Stall-free v1 · 62.9%)</option>
+            <option value="v1">v1 (1-2-keep2 lookup)</option>
+            <option value="patient">patient (1-ply canonical baseline)</option>
+            <option value="mirror-counter">mirror-counter (Pair-mirror counter)</option>
+            <option value="mirror">mirror (Deliberate pair copier)</option>
+            <option value="brisk">brisk (Fast closer)</option>
+            <option value="split">split (Split-opening tactical)</option>
+          </optgroup>
+        </select>
+      </label>
+
+      <label class="control-group compact">
+        <span>AI Speed</span>
+        <select id="speed-select" aria-label="AI animation speed">
+          <option value="650" selected>Normal</option>
+          <option value="240">Fast</option>
+          <option value="50">Instant</option>
+        </select>
+      </label>
+
+      <label class="control-group compact">
+        <span>Seed</span>
+        <input id="seed-input" type="text" placeholder="Random" inputmode="numeric" autocomplete="off" />
+      </label>
+
+      <label class="toggle-chip" title="Highlight META Coach's suggested move directly on the table">
+        <input id="meta-highlight-toggle" type="checkbox" checked />
+        <span>Highlight META</span>
+      </label>
+
+      <button id="new-game-btn" class="btn btn-primary" type="button">New Match</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT: Interactive 1v1 Felt Table -->
+    <section class="table-area" aria-label="Skyjo game table">
+      <!-- Score & Match Status Strip -->
+      <div class="hud-bar">
+        <div class="score-pill you">
+          <span class="score-label">You</span>
+          <strong id="score-you">0</strong>
+          <span class="score-sub" id="board-est-you">vis 0 · est ~60.8</span>
+        </div>
+
+        <div class="round-center">
+          <div class="round-top">
+            <span class="pill" id="round-pill">Round 1</span>
+            <span class="pill" id="turn-pill">Opening</span>
+            <span class="pill muted" id="quiet-pill" title="Consecutive non-revealing turns">Quiet 0</span>
+            <span class="pill accent hidden" id="recycled-pill" title="Discard pile was reshuffled into stock">Recycled</span>
+            <span class="pill warn hidden" id="closing-pill">Final Reply!</span>
+          </div>
+          <div class="status-banner" id="status-banner">Loading Skyjo engine…</div>
+        </div>
+
+        <div class="score-pill opp">
+          <span class="score-label" id="opp-name-label">v3-meta</span>
+          <strong id="score-opp">0</strong>
+          <span class="score-sub" id="board-est-opp">vis 0 · est ~60.8</span>
+        </div>
+      </div>
+
+      <!-- Opponent 4x3 Grid -->
+      <div class="board-section opponent-section">
+        <div class="board-header">
+          <span class="board-title">Opponent · <strong id="opp-board-title">v3-meta</strong></span>
+          <span class="board-meta" id="opp-board-meta">12 hidden</span>
+        </div>
+        <div id="ai-board" class="card-grid compact-grid" aria-label="Opponent cards"></div>
+      </div>
+
+      <!-- Center Piles & Action Strip -->
+      <div class="center-strip">
+        <div class="pile-slot">
+          <span class="pile-caption">Draw Stock</span>
+          <button id="stock-btn" class="pile-card-btn" type="button" aria-label="Draw from stock">
+            <img src="assets/cards/card_back.png" alt="Draw stock pile" />
+            <span class="pile-count" id="stock-count">125</span>
+            <span class="meta-badge hidden" id="stock-meta-badge">META</span>
+          </button>
+        </div>
+
+        <div class="drawn-stage" id="drawn-stage">
+          <span class="pile-caption" id="drawn-caption">Table Action</span>
+          <div class="drawn-box" id="drawn-box">
+            <div class="drawn-placeholder" id="drawn-placeholder">
+              <span id="prompt-hint">Reveal 2 cards on your board to start</span>
+            </div>
+            <div class="drawn-card-wrap hidden" id="drawn-card-wrap">
+              <img id="drawn-card-img" src="assets/cards/card_back.png" alt="Drawn card" />
+            </div>
+          </div>
+          <div class="drawn-actions hidden" id="drawn-actions">
+            <button id="mode-place-btn" class="btn btn-sm btn-active" type="button">Swap onto Board</button>
+            <button id="mode-reject-btn" class="btn btn-sm btn-warn" type="button">Reject &amp; Flip Hidden</button>
+          </div>
+          <div class="drawn-actions hidden" id="take-cancel-wrap">
+            <button id="cancel-take-btn" class="btn btn-sm" type="button">Cancel Take</button>
+          </div>
+        </div>
+
+        <div class="pile-slot">
+          <span class="pile-caption">Discard Pile</span>
+          <button id="discard-btn" class="pile-card-btn" type="button" aria-label="Take top discard card">
+            <img id="discard-img" src="assets/cards/card_0.png" alt="Top discard card" />
+            <span class="pile-count" id="discard-count">1</span>
+            <span class="meta-badge hidden" id="discard-meta-badge">META</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Human 4x3 Grid -->
+      <div class="board-section human-section">
+        <div class="board-header">
+          <span class="board-title">Your Board <span class="col-guide">(Col 1 → Col 4 · match 3 vertically to clear)</span></span>
+          <span class="board-meta" id="human-board-meta">12 hidden</span>
+        </div>
+        <div id="human-board" class="card-grid" aria-label="Your cards"></div>
+      </div>
+
+      <!-- Round Over / Match Over Overlay -->
+      <div id="round-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+        <div class="overlay-card">
+          <div class="overlay-eyebrow" id="overlay-eyebrow">Round Complete</div>
+          <h2 id="overlay-title">Round 1 Results</h2>
+          <p class="overlay-desc" id="overlay-desc"></p>
+          <div class="overlay-scores">
+            <div class="ov-box">
+              <span>You</span>
+              <strong id="ov-round-you">+0</strong>
+              <small id="ov-total-you">Total: 0</small>
+            </div>
+            <div class="ov-box">
+              <span id="ov-opp-name">Opponent</span>
+              <strong id="ov-round-opp">+0</strong>
+              <small id="ov-total-opp">Total: 0</small>
+            </div>
+          </div>
+          <div class="overlay-doubled hidden" id="overlay-doubled"></div>
+          <div class="overlay-actions">
+            <button id="overlay-next-btn" class="btn btn-primary" type="button">Next Round</button>
+            <button id="overlay-close-btn" class="btn" type="button">Inspect Final Boards</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inline banner if user closes overlay to inspect final boards -->
+      <div id="inspect-bar" class="inspect-bar hidden">
+        <span id="inspect-text">Inspecting final revealed boards.</span>
+        <button id="inspect-continue-btn" class="btn btn-primary btn-sm" type="button">Continue</button>
+      </div>
+    </section>
+
+    <!-- RIGHT: Always-Visible META Coach Window (§6 Playbook) -->
+    <aside class="meta-panel" aria-label="v3-meta Playbook Coach">
+      <div class="meta-header">
+        <div>
+          <div class="meta-title-row">
+            <span class="meta-dot"></span>
+            <h2>META Coach</h2>
+            <span class="meta-model-tag">v3-meta</span>
+          </div>
+          <p class="meta-sub">Always-on §6 Playbook advisor (public info only)</p>
+        </div>
+        <span class="phase-chip" id="meta-phase-chip">Opening</span>
+      </div>
+
+      <div class="meta-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="advice" type="button" role="tab" aria-selected="true">Live Advice</button>
+        <button class="tab-btn" data-tab="playbook" type="button" role="tab" aria-selected="false">§6 Playbook</button>
+        <button class="tab-btn" data-tab="counter" type="button" role="tab" aria-selected="false">Cards &amp; Log</button>
+      </div>
+
+      <!-- TAB 1: LIVE ADVICE -->
+      <div class="tab-pane active" id="tab-advice">
+        <div id="advice-waiting" class="advice-waiting hidden">
+          <div class="spinner"></div>
+          <p id="advice-waiting-text">Waiting for opponent's move…</p>
+        </div>
+
+        <div id="advice-active" class="advice-content">
+          <div class="advice-action-card">
+            <div class="advice-section-tag" id="meta-section">§6.1 Opening Reveals</div>
+            <div class="advice-headline-row">
+              <img id="meta-action-thumb" class="advice-thumb" src="assets/cards/card_back.png" alt="" />
+              <div>
+                <div class="advice-headline" id="meta-headline">Reveal hidden card at Col 1, Row 1</div>
+                <div class="advice-rule-name" id="meta-rule-title">Split-Column Opening</div>
+              </div>
+            </div>
+            <button id="play-meta-btn" class="btn btn-gold btn-full" type="button">
+              Play META Suggestion <kbd>M</kbd>
+            </button>
+          </div>
+
+          <div class="advice-block">
+            <h3>Why This Move?</h3>
+            <p id="meta-explanation">Loading live analysis from v3-meta…</p>
+          </div>
+
+          <blockquote class="playbook-quote" id="meta-quote">
+            §6.1: Reveal two cards in two different columns to open two live pair-building hooks from Turn 1.
+          </blockquote>
+
+          <div class="telemetry-grid">
+            <div class="telem">
+              <span>Safe High H / Target</span>
+              <strong id="t-high-target">—</strong>
+            </div>
+            <div class="telem">
+              <span>Expected Board (You / Opp)</span>
+              <strong id="t-est">—</strong>
+            </div>
+            <div class="telem">
+              <span>Hidden Mean μ</span>
+              <strong id="t-mu">—</strong>
+            </div>
+            <div class="telem">
+              <span>Tactical Mode</span>
+              <strong id="t-mode">Normal</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: §6 PLAYBOOK QUICK REFERENCE (from REPORT.md) -->
+      <div class="tab-pane" id="tab-playbook">
+        <div class="playbook-digest">
+          <details open>
+            <summary><strong>§6.1 Opening Reveals</strong></summary>
+            <ul>
+              <li>Reveal <strong>two cards in two different columns</strong> (Col 1 Row 1, then Col 2 Row 1).</li>
+              <li>Opens two independent pair-building columns from Turn 1 (+1.40 pp paired with v3-meta's mid-game).</li>
+            </ul>
+          </details>
+
+          <details open>
+            <summary><strong>§6.2 Ordinary Mid-Game (h ≥ 2)</strong></summary>
+            <ul>
+              <li><strong>Vault vs. Disposal:</strong> Pack keepers (<code>-2..2</code>) into vault columns; use other columns to swap down high cards or build positive triples.</li>
+              <li><strong>Exposed-First Patience (<code>target_h</code>):</strong> Place keepers onto safe exposed <code>H ≥ 3</code> normally, <code>H ≥ 4</code> when ahead by ≥ 6 or in a 2-hidden buffer, <code>H ≥ 5</code> vs a sprinting opponent.</li>
+              <li><strong>Visible Discard:</strong> Always take <code>-2..1</code>. Take <code>2</code> onto <code>H ≥ 9</code> (or <code>H ≥ 6</code> in buffer, <code>H ≥ 8</code> vs sprint). Take <code>3</code> onto <code>H ≥ 8</code> vs sprint. Else <strong>draw stock</strong>.</li>
+              <li><strong>Drawn Stock:</strong> Always keep <code>-2..2</code>; keep <code>3</code> onto <code>H ≥ 9</code>; in 2-hidden buffer keep <code>≤ 4</code> saving ≥ 5; vs sprint keep <code>H - x ≥ 4</code>. Else check §6.4 Burial, then <strong>Smart-Flip</strong> a single high card with many <code>hidden_counts</code> copies (never under a face-up pair).</li>
+            </ul>
+          </details>
+
+          <details>
+            <summary><strong>§6.3 Pair Building &amp; Shared Pairs</strong></summary>
+            <ul>
+              <li><strong>Tactic 1 (Clear):</strong> Clear positive triples when net gain ≥ 6 (≥ 10 for 1–2). On a <strong>shared pair</strong>, clear from discard only if <code>my_odd ≥ opp_odd + 2</code> (else draw stock!); on a drawn card, clear if <code>my_odd ≥ opp_odd - 4</code>, else try burying first.</li>
+              <li><strong>Tactic 2 (Build Pair):</strong> Build pairs for <code>x ≥ 3</code> (not vs sprint; break-even only at <code>h = 2</code> or when opponent already holds the pair). Scale budget up early (many copies + long horizon) and down late.</li>
+              <li><strong>Non-Negotiable Guards:</strong> Never displace a <code>≤ 2</code> vault keeper or opponent's positive pair rank. Stop protecting a pair if <code>0</code> unseen copies remain (<strong>Dead-Pair Rescue</strong>).</li>
+            </ul>
+          </details>
+
+          <details>
+            <summary><strong>§6.4 Anti-Feed &amp; Low-Card Denial</strong></summary>
+            <ul>
+              <li>Before rejecting a drawn card that gifts opponent a <strong>≥ 12-pt clear</strong>, bury it onto a safe slot.</li>
+              <li><strong>Never self-clear</strong> when burying (clearing returns that exact rank to top of discard!).</li>
+              <li>Never bypass feed protection while hidden slots exist; avoid feeding <code>-2..1</code> to high exposed cards.</li>
+            </ul>
+          </details>
+
+          <details>
+            <summary><strong>§6.5 Closing Zone (h ≤ 2) &amp; Final Reply</strong></summary>
+            <ul>
+              <li><strong>2-Hidden Buffer:</strong> Avoid flipping to <code>h = 1</code> while behind/close.</li>
+              <li><strong>Doubling Equation (<code>h = 1</code>):</strong> Closing at <code>≤ 0</code> is doubling-immune — close fast! At <code>S &gt; 0</code>, subtract opponent's expected reply gain, check 100-pt leverage, and keep ~1.5-pt optionality bias for drawing stock.</li>
+              <li><strong>Final Reply Priority 1:</strong> Lock in any 100% guaranteed match win immediately — especially <strong>double-to-100 traps</strong>!</li>
+              <li><strong>Anti-Stall:</strong> Ramp closing urgency from <code>quiet = 24</code>; forbid exposed swaps at <code>quiet ≥ 56</code>.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <!-- TAB 3: CARD COUNTER & MOVE LOG -->
+      <div class="tab-pane" id="tab-counter">
+        <div class="counter-section">
+          <div class="counter-head">
+            <h3>Remaining Unseen Cards</h3>
+            <span class="counter-note" id="counter-mode-note">Hidden + Stock pool</span>
+          </div>
+          <div id="rank-counter" class="rank-counter-grid"></div>
+        </div>
+        <div class="log-section">
+          <h3>Recent Moves</h3>
+          <ol id="move-log" class="move-log"></ol>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

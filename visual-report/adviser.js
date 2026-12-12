@@ -137,10 +137,12 @@
   function exact(g, opp, counts, top, ownTotal, oppTotal) {
     const hiddenSlot = g.indexOf(hidden),
       rawOpp = roundSum(opp, 0);
+    let allTerminal = true;
     function value(x, k, stock) {
       let win = 0,
         rawSum = 0,
-        n = 0;
+        n = 0,
+        exactMove = true;
       for (const y of ranks) {
         const ways = counts[y + 2] - Number(stock && y === x);
         if (!ways) continue;
@@ -156,7 +158,19 @@
             raw += cells[c] + cells[c + 1] + cells[c + 2];
         const a = ownTotal + raw,
           b = oppTotal + rawOpp * (rawOpp > 0 && raw <= rawOpp ? 2 : 1);
-        win += ways * (a < b ? 1 : a === b ? 0.5 : 0);
+        const term = a >= 100 || b >= 100;
+        if (!term) {
+          exactMove = false;
+          allTerminal = false;
+        }
+        const eq = term
+          ? a < b
+            ? 1
+            : a === b
+              ? 0.5
+              : 0
+          : 0.5 + 0.49 * Math.tanh((b - a) / 35);
+        win += ways * eq;
         rawSum += ways * raw;
         n += ways;
       }
@@ -165,6 +179,7 @@
         raw: rawSum / n,
         slot: k === 12 ? hiddenSlot : k,
         flip: k === 12,
+        exact: exactMove,
       };
     }
     const better = (a, b) =>
@@ -187,11 +202,13 @@
       (a, m, i) => ({
         win: a.win + (m ? (m.win * counts[i]) / n : 0),
         raw: a.raw + (m ? (m.raw * counts[i]) / n : 0),
+        exact: a.exact && (!m || m.exact),
       }),
-      { win: 0, raw: 0 },
+      { win: 0, raw: 0, exact: true },
     );
     return {
       source: "exact",
+      exactWin: allTerminal,
       take: better(discard, draw),
       discard,
       stock,
@@ -231,10 +248,11 @@
     };
   }
   function advise(g, opp, counts, top, ownTotal, oppTotal, wide = true) {
+    const rawOpp = roundSum(opp, 0);
     if (
       countHidden(g) === 1 &&
       countHidden(opp) === 0 &&
-      oppTotal + roundSum(opp, 0) >= 100
+      (oppTotal + rawOpp >= 100 || (rawOpp > 0 && oppTotal + 2 * rawOpp >= 100))
     )
       return exact(g, opp, counts, top, ownTotal, oppTotal);
     const res = tactical(g, opp, counts, top);
