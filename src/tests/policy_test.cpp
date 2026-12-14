@@ -296,7 +296,8 @@ void test_empty_stock_safety() {
            Phase::pile, true, 0};
 
     for (const std::string& name :
-         {"v2-gemini-frozen", "v2-sol-frozen", "v2-gemini-fixed", "v2-sol-fixed", "v3-meta"}) {
+         {"v2-gemini-frozen", "v2-sol-frozen", "v2-gemini-fixed", "v2-sol-fixed", "v3-meta",
+          "v4-human", "v4-meta"}) {
         Bot b = make_policy(name);
         Action a = b(v);
         check(v.legal(a), "empty stock legality failed for " + name);
@@ -304,10 +305,11 @@ void test_empty_stock_safety() {
     }
 }
 
-// Fuzz test 5,000 random valid states across all 5 policies: 0 illegal moves + 100% determinism
+// Fuzz test 5,000 random valid states for legality and determinism.
 void test_fuzz_5000_states() {
     const std::vector<std::string> names = {
-        "v2-gemini-frozen", "v2-sol-frozen", "v2-gemini-fixed", "v2-sol-fixed", "v3-meta"};
+        "v2-gemini-frozen", "v2-sol-frozen", "v2-gemini-fixed", "v2-sol-fixed", "v3-meta",
+        "v4-human", "v4-meta"};
     std::vector<Bot> bots;
     for (const auto& n : names) bots.push_back(make_policy(n));
 
@@ -664,7 +666,8 @@ void test_gpt1_invalid_opening_no_crash() {
     View v{boards, c, c, c, discards, history, {0, 0}, 0, 0, 0, -1, 100, kEmptyCard, Phase::opening,
            false, 0};
     for (const std::string& name :
-         {"v2-gemini-frozen", "v2-sol-frozen", "v2-gemini-fixed", "v2-sol-fixed", "v3-meta"}) {
+         {"v2-gemini-frozen", "v2-sol-frozen", "v2-gemini-fixed", "v2-sol-fixed", "v3-meta",
+          "v4-human", "v4-meta"}) {
         bool threw = false;
         try {
             (void)make_policy(name)(v);
@@ -695,6 +698,6 @@ int main() {
     test_fuzz_5000_states();
 
     std::cout << "policy_test PASSED (" << g_passed << " checks, 9/9 audit + 6/6 GPT regressions, "
-              << "5000 fuzz states x 5 policies = 25000 legal/deterministic decisions)\n";
+              << "5000 fuzz states x 7 policies = 35000 legal/deterministic decisions)\n";
     return 0;
 }

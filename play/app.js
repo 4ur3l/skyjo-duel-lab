@@ -13,6 +13,28 @@
   let uiMode = "default"; // "default" | "taking_discard" | "rejecting_drawn"
   let inspectingBoards = false;
 
+  const coaches = {
+    "v4-human": { field: "human_advice", description: "Practice the rules you can use at the table." },
+    "v4-meta": { field: "v4_advice", description: "Monte Carlo lookahead on selected late turns." },
+    "v4-no-search": { field: "v4_no_search_advice", description: "V4 card counts and final replies without simulations." },
+    "v3-meta": { field: "meta_advice", description: "V3 uses card counts and a model of the final reply." },
+  };
+
+  function coachAdvice() {
+    return state?.[coaches[$("coach-select").value].field];
+  }
+
+  function playSuggestion() {
+    const action = coachAdvice()?.action;
+    if (action) sendHumanAction(action.kind, action.slot);
+  }
+
+  function boardEstimate(side) {
+    return $("coach-select").value === "v4-human"
+      ? state.visible_sums[side] + 5 * state.hidden_left[side]
+      : state.expected_sums[side].toFixed(1);
+  }
+
   function cardSrc(val) {
     if (val === HIDDEN || val === EMPTY_CARD) return "assets/cards/card_back.png";
     return `assets/cards/card_${val}.png`;
@@ -145,7 +167,7 @@
   function renderBoard(container, grid, isHuman) {
     container.replaceChildren();
     const highlightMeta = $("meta-highlight-toggle").checked;
-    const adv = state.meta_advice;
+    const adv = coachAdvice();
     const myTurn = state.stage === "playing" && state.side === 0;
 
     let incomingForPreview = EMPTY_CARD;
@@ -242,7 +264,7 @@
   function renderPiles() {
     const myTurn = state.stage === "playing" && state.side === 0;
     const highlightMeta = $("meta-highlight-toggle").checked;
-    const adv = state.meta_advice;
+    const adv = coachAdvice();
 
     const stockBtn = $("stock-btn");
     const discardBtn = $("discard-btn");
@@ -331,7 +353,15 @@
     const active = $("advice-active");
     const phaseChip = $("meta-phase-chip");
 
-    if (state.stage !== "playing" || state.side !== 0 || !state.meta_advice) {
+    const coach = $("coach-select").value;
+    const v3 = coach === "v3-meta";
+    const human = coach === "v4-human";
+    const adv = coachAdvice();
+    $("coach-description").textContent = coaches[coach].description;
+    $("v3-playbook").classList.toggle("hidden", !v3);
+    $("human-playbook").classList.toggle("hidden", v3);
+    $("research-playbook").classList.toggle("hidden", human || v3);
+    if (state.stage !== "playing" || state.side !== 0 || !adv) {
       waiting.classList.remove("hidden");
       active.classList.add("hidden");
       if (state.stage === "playing" && state.side === 1) {
@@ -347,13 +377,17 @@
     waiting.classList.add("hidden");
     active.classList.remove("hidden");
 
-    const adv = state.meta_advice;
-    phaseChip.textContent = adv.phase_label;
-    $("meta-section").textContent = adv.section;
+    const h = state.hidden_left[0];
+    const phase = state.phase === "opening" ? "Opening" : state.closer >= 0 ? "Final reply"
+      : h === 1 ? "Closing" : h === 2 ? "Two hidden" : "Midgame";
+    phaseChip.textContent = v3 ? adv.phase_label : phase;
+    $("meta-section").textContent = v3 ? adv.section : human ? "At the table" : "V4 research";
     $("meta-headline").textContent = adv.headline;
-    $("meta-rule-title").textContent = adv.rule_title;
+    $("meta-rule-title").textContent = v3 ? adv.rule_title
+      : `Face up · You ${state.visible_sums[0]} / Opponent ${state.visible_sums[1]}`;
     $("meta-explanation").textContent = adv.explanation;
-    $("meta-quote").textContent = adv.playbook_quote;
+    $("meta-quote").textContent = v3 ? adv.playbook_quote : adv.estimate;
+    $("v3-metrics").classList.toggle("hidden", !v3);
 
     // Thumbnail matching the suggested move
     let thumbCard = HIDDEN;
@@ -364,6 +398,7 @@
     }
     $("meta-action-thumb").src = cardSrc(thumbCard);
 
+    if (!v3) return;
     const m = adv.metrics;
     $("t-high-target").textContent =
       m.high_safe >= -2 ? `H = ${m.high_safe} / target ${m.target_h}` : `none / target ${m.target_h}`;
@@ -488,8 +523,8 @@
     $("opp-name-label").textContent = state.opponent;
     $("opp-board-title").textContent = state.opponent;
 
-    $("board-est-you").textContent = `vis ${state.visible_sums[0]} · est ~${state.expected_sums[0].toFixed(1)}`;
-    $("board-est-opp").textContent = `vis ${state.visible_sums[1]} · est ~${state.expected_sums[1].toFixed(1)}`;
+    $("board-est-you").textContent = `vis ${state.visible_sums[0]} · est ~${boardEstimate(0)}`;
+    $("board-est-opp").textContent = `vis ${state.visible_sums[1]} · est ~${boardEstimate(1)}`;
     $("human-board-meta").textContent = `${state.hidden_left[0]} hidden · vis ${state.visible_sums[0]}`;
     $("opp-board-meta").textContent = `${state.hidden_left[1]} hidden · vis ${state.visible_sums[1]}`;
 
@@ -528,6 +563,7 @@
   });
 
   $("meta-highlight-toggle").addEventListener("change", () => render());
+  $("coach-select").addEventListener("change", render);
 
   $("stock-btn").addEventListener("click", () => {
     if (state && state.stage === "playing" && state.side === 0 && state.phase === "pile") {
@@ -561,11 +597,7 @@
     render();
   });
 
-  $("play-meta-btn").addEventListener("click", () => {
-    if (!state || !state.meta_advice) return;
-    const { kind, slot } = state.meta_advice.action;
-    sendHumanAction(kind, slot);
-  });
+  $("play-meta-btn").addEventListener("click", () => playSuggestion());
 
   $("overlay-next-btn").addEventListener("click", advanceRound);
   $("inspect-continue-btn").addEventListener("click", advanceRound);
@@ -593,10 +625,7 @@
   document.addEventListener("keydown", (ev) => {
     if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT")) return;
     if (ev.key === "m" || ev.key === "M") {
-      if (state && state.stage === "playing" && state.side === 0 && state.meta_advice) {
-        const { kind, slot } = state.meta_advice.action;
-        sendHumanAction(kind, slot);
-      }
+      playSuggestion();
     } else if (ev.key === "Escape") {
       if (uiMode !== "default") {
         uiMode = "default";

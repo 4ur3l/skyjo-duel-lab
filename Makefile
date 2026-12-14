@@ -5,6 +5,7 @@ THREAD_FLAGS ?= -pthread
 BUILD := build
 
 BINARIES := $(BUILD)/runner $(BUILD)/engine_test $(BUILD)/web_check $(BUILD)/web.o
+V4_TESTS := $(BUILD)/v4_meta_test $(BUILD)/v4_search_test $(BUILD)/v4_reply_test $(BUILD)/v4_human_test
 ifneq ($(wildcard src/tests/policy_test.cpp),)
 BINARIES += $(BUILD)/policy_test
 endif
@@ -17,7 +18,7 @@ endif
 
 DEPS := $(wildcard $(BUILD)/*.d)
 
-.PHONY: all test verify-archive bench play clean
+.PHONY: all test verify-archive bench bench-v4 play clean
 
 all: $(BINARIES)
 
@@ -29,6 +30,9 @@ $(BUILD)/engine_test: src/tests/engine_test.cpp | $(BUILD)
 
 $(BUILD)/policy_test: src/tests/policy_test.cpp | $(BUILD)
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -MF $(BUILD)/policy_test.d $< -o $@
+
+$(V4_TESTS): $(BUILD)/%: src/tests/%.cpp | $(BUILD)
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -MF $@.d $< -o $@
 
 $(BUILD)/runner: src/cli/runner.cpp | $(BUILD)
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -MF $(BUILD)/runner.d $< -o $@
@@ -47,11 +51,17 @@ $(BUILD)/play_engine: src/cli/play_engine.cpp | $(BUILD)
 
 -include $(DEPS)
 
-test: all
+test: all $(V4_TESTS)
 	./$(BUILD)/engine_test
 	@if [ -x ./$(BUILD)/policy_test ]; then ./$(BUILD)/policy_test; else echo "note: src/tests/policy_test.cpp not present yet; skipped"; fi
 	./$(BUILD)/web_check
+	./$(BUILD)/v4_meta_test
+	./$(BUILD)/v4_reply_test
+	./$(BUILD)/v4_search_test
+	./$(BUILD)/v4_human_test
 	node --check scripts/check_web.mjs
+	node --check play/app.js
+	python3 scripts/test_play_coach.py
 	python3 scripts/analyze.py --self-test
 
 verify-archive: | $(BUILD)
@@ -61,6 +71,9 @@ verify-archive: | $(BUILD)
 
 bench: all
 	bash scripts/run_v3_eval.sh
+
+bench-v4: $(BUILD)/tournament
+	bash scripts/run_v4_eval.sh
 
 play: $(BUILD)/play_engine
 	python3 scripts/play_server.py

@@ -1,4 +1,4 @@
-// Verify a compiled v3 WASM module against native web_check --emit-jsonl fixtures
+// Verify a compiled WASM module against native web_check --emit-jsonl fixtures
 // and check malformed-input rejection across the WASM C-ABI boundary.
 // Usage: build/web_check --emit-jsonl | node scripts/check_web.mjs path/to/policy.wasm
 
@@ -98,9 +98,10 @@ for await (const line of createInterface({ input: process.stdin })) {
       r.pile.length,
       r.quiet,
     );
-    if (actual !== r.expected[i]) {
+    const expected = (r.manual ?? r.expected)[i];
+    if (actual !== expected) {
       throw new Error(
-        `WASM mismatch (manual) on row ${rows}, player ${pid}: got ${actual}, expected ${r.expected[i]}`,
+        `WASM mismatch (manual) on row ${rows}, player ${pid}: got ${actual}, expected ${expected}`,
       );
     }
     checks++;

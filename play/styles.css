@@ -121,7 +121,8 @@ html, body {
 }
 
 .control-group select option,
-.control-group select optgroup {
+.control-group select optgroup,
+.meta-model-tag option {
   background: #10201b;
   color: var(--text);
 }
@@ -728,6 +729,7 @@ html, body {
 
 .meta-title-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -746,7 +748,8 @@ html, body {
 }
 
 .meta-model-tag {
-  font-size: 0.68rem;
+  cursor: pointer;
+  font-size: 0.76rem;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 6px;
@@ -927,7 +930,7 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 
-/* §6 Playbook Digest */
+/* Playbook Digest */
 .playbook-digest {
   display: flex;
   flex-direction: column;

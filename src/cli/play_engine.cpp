@@ -1,5 +1,4 @@
-// Interactive 1v1 Skyjo engine + exact v3-meta §6 Playbook explainer (JSON-line RPC over stdio).
-// Uses canonical skyjo::View / skyjo::Action / skyjo::v3_meta and skyjo::make_policy directly.
+// Interactive 1v1 Skyjo engine with V4 and V3 coach advice (JSON-line RPC over stdio).
 
 #include "../engine.hpp"
 #include "../policies/registry.hpp"
@@ -629,6 +628,86 @@ MetaAdvice explain_v3_meta(const View& v) {
     return adv;
 }
 
+std::string action_headline(const View& v, Action action) {
+    std::string where = slot_label(action.slot);
+    switch (action.kind) {
+        case Kind::reveal: return "Reveal " + where;
+        case Kind::draw: return "Draw from the stock";
+        case Kind::reject: return "Discard " + std::to_string(v.drawn) + " and flip " + where;
+        case Kind::take: return "Take " + std::to_string(v.top()) + " for " + where;
+        case Kind::exchange: return "Place " + std::to_string(v.drawn) + " at " + where;
+    }
+    throw std::logic_error("unknown action");
+}
+
+// State the consequences of the research move. A different action with
+// search enabled is evidence that lookahead changed the recommendation.
+std::string research_explanation(const View& v, Action action, Action baseline) {
+    std::ostringstream out;
+    if (action != baseline) {
+        out << "Monte Carlo lookahead changed the move. Without it, V4 recommends “"
+            << action_headline(v, baseline) << "”. ";
+    }
+    if (v.closer >= 0) {
+        out << "Compare possible finishes after all hidden cards turn up. ";
+        int score = v3_meta::exposed_sum(v.opp());
+        if (score > 0) out << "Finish at " << score << " or lower to double their score to " << 2 * score << ".";
+        else out << "Their score cannot double, so aim for the lowest total.";
+    } else if (action.kind == Kind::draw) {
+        out << "Pass on the " << v.top() << " and keep the option to reject your draw.";
+    } else if (action.kind == Kind::reject) {
+        out << "Give up the " << v.drawn << " to reveal a hidden card.";
+        if (count_hidden(v.own()) == 1) out << " This closes the round and gives them one last turn.";
+    } else {
+        int card = action.kind == Kind::take ? v.top() : v.drawn;
+        const Grid after = v3_meta::apply_exchange(v.own(), action.slot, card);
+        if (after[action.slot] == kEmptySlot) {
+            out << "Clear this column. The " << card << " stays on top of the discard pile.";
+        } else if (v.own()[action.slot] == kHidden) {
+            out << "Replace a hidden card worth " << fmt1(v.mean_hidden()) << " on average with a known " << card << ".";
+        } else {
+            out << "Replace the " << v.own()[action.slot] << " and keep " << count_hidden(after)
+                << (count_hidden(after) == 1 ? " card hidden." : " cards hidden.");
+        }
+        if (count_hidden(after) == 0) out << " Close at " << v3_meta::exposed_sum(after) << " before their final turn.";
+    }
+    return out.str();
+}
+
+// Show the arithmetic behind the table rule without using the actual hidden ranks.
+std::string human_estimate(const View& v, Action action) {
+    using namespace v4::human_detail;
+    int mine = estimate(v.own());
+    const int theirs = estimate(v.opp());
+    std::ostringstream out;
+    if (v.phase == Phase::opening) return "Count each hidden card as 5 when comparing boards.";
+    if (action.kind == Kind::take || action.kind == Kind::exchange) {
+        int card = action.kind == Kind::take ? v.top() : v.drawn;
+        mine -= saving(v.own(), action.slot, card);
+    }
+    if (v.closer >= 0) {
+        if (theirs > 0) {
+            out << "Finish at " << theirs << " or lower to double their score to " << 2 * theirs << ".";
+        } else {
+            out << "Their " << theirs << " cannot double.";
+        }
+        if (action.kind != Kind::draw) {
+            out << " Estimated match totals after this play are " << v.me_score() + mine
+                << " for you and " << v.opp_score() + (theirs > 0 && mine <= theirs ? 2 * theirs : theirs)
+                << " for them.";
+        }
+    } else if (count_hidden(v.own()) == 1 && action.kind != Kind::draw && v.own()[action.slot] == kHidden) {
+        out << (action.kind == Kind::reject ? "Estimated close of " : "Close at ") << mine
+            << " against their estimated " << theirs << " before their reply.";
+        if (mine > 0) out << " A tie or loss would cost you " << 2 * mine << " this round.";
+    } else {
+        out << "Counting each hidden card as 5, your board "
+            << (action.kind == Kind::take || action.kind == Kind::exchange ? "would be " : "is ")
+            << mine << " against their " << theirs << ".";
+    }
+    return out.str();
+}
+
 class InteractiveMatch {
   public:
     std::string opponent_name = "v3-meta";
@@ -1113,6 +1192,15 @@ class InteractiveMatch {
         os << ",\"ai_board\":";
         write_grid(boards[1]);
 
+        // The AI knows its pending draw. The public counter and estimates
+        // must still include it until it is placed or discarded.
+        Counts public_hidden = hidden_counts, public_stock = stock_counts, public_unseen = unseen;
+        if (stage == "playing" && side == 1 && phase == Phase::drawn) {
+            const int i = rank_index(drawn_card);
+            ++public_stock[i];
+            ++public_unseen[i];
+            if (!recycled) ++public_hidden[i];
+        }
         auto write_counts = [&](const Counts& c) {
             os << "[";
             for (int i = 0; i < kNumRanks; ++i) {
@@ -1122,14 +1210,14 @@ class InteractiveMatch {
             os << "]";
         };
         os << ",\"hidden_counts\":";
-        write_counts(hidden_counts);
+        write_counts(public_hidden);
         os << ",\"stock_counts\":";
-        write_counts(stock_counts);
+        write_counts(public_stock);
         os << ",\"unseen\":";
-        write_counts(unseen);
+        write_counts(public_unseen);
 
         // Visible sums & expected sums
-        double mu_h = mean_counts(hidden_counts);
+        double mu_h = mean_counts(public_hidden);
         int h_vis = 0, a_vis = 0;
         for (int v : boards[0]) if (v < kHidden) h_vis += v;
         for (int v : boards[1]) if (v < kHidden) a_vis += v;
@@ -1152,7 +1240,7 @@ class InteractiveMatch {
         }
         os << "]";
 
-        // Legal actions + exact v3-meta advice whenever it is Human's decision point!
+        // All coaches see the same public view. Switching does not consume a turn.
         if (stage == "playing" && side == 0) {
             View hv = make_view(0, phase, drawn_card);
             auto legal = hv.actions();
@@ -1162,6 +1250,29 @@ class InteractiveMatch {
                 os << "{\"kind\":\"" << kind_str(legal[i].kind) << "\",\"slot\":" << legal[i].slot << "}";
             }
             os << "]";
+
+            std::string why;
+            Action human = v4::human_move(hv, &why);
+            auto write_advice = [&](const char* field, Action action, const std::string& explanation,
+                                    const std::string& estimate) {
+                os << ",\"" << field << "\":{\"action\":{\"kind\":\"" << kind_str(action.kind)
+                   << "\",\"slot\":" << action.slot << "}"
+                   << ",\"headline\":\"" << json_escape(action_headline(hv, action))
+                   << "\",\"estimate\":\"" << json_escape(estimate)
+                   << "\",\"explanation\":\"" << json_escape(explanation) << "\"}";
+            };
+            write_advice("human_advice", human, why, human_estimate(hv, human));
+            const Action baseline = v4::move(hv, 0);
+            const Action full = v4::move(hv);
+            auto research = [&](const char* field, Action action) {
+                const std::string comparison = action == human ? "V4 Human agrees. " + why
+                    : "V4 Human recommends “" + action_headline(hv, human) + "”. " + why;
+                write_advice(field, action, phase == Phase::opening ? human_estimate(hv, human)
+                                                                   : research_explanation(hv, action, baseline),
+                             comparison);
+            };
+            research("v4_advice", full);
+            research("v4_no_search_advice", baseline);
 
             MetaAdvice adv = explain_v3_meta(hv);
             os << ",\"meta_advice\":{";
@@ -1183,7 +1294,8 @@ class InteractiveMatch {
             os << ",\"quiet\":" << adv.quiet;
             os << "}}";
         } else {
-            os << ",\"legal_actions\":[],\"meta_advice\":null";
+            os << ",\"legal_actions\":[],\"meta_advice\":null,\"human_advice\":null"
+               << ",\"v4_advice\":null,\"v4_no_search_advice\":null";
         }
 
         os << "}";

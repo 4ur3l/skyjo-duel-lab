@@ -1,0 +1,79 @@
+"""Play real matches through the arena's offline JSON interface."""
+import unittest
+
+from play_server import ENGINE_BIN, EngineProcess
+
+
+class PlayCoachTests(unittest.TestCase):
+    def setUp(self):
+        self.engine = EngineProcess(ENGINE_BIN)
+        self.addCleanup(self.engine.close)
+
+    def test_human_coach_matches(self):
+        coverage = set()
+        coaches = ("human_advice", "meta_advice", "v4_advice", "v4_no_search_advice")
+        # Seed 11 includes a final stock draw after a negative close.
+        matches = [("v3-meta", 42), ("v4-human", 42), ("v4-human", 11),
+                   ("v4-meta", 42), ("v4-no-search", 42)]
+        for opponent, seed in matches:
+            with self.subTest(opponent=opponent, seed=seed):
+                state = self.engine.send({"cmd": "new_game", "opponent": opponent, "seed": seed})
+                for _ in range(3000):
+                    self.assertTrue(state["ok"], state.get("error"))
+                    self.assertEqual(state["opponent"], opponent)
+                    if state["stage"] == "playing" and state["side"] == 0:
+                        for field in coaches:
+                            advice = state[field]
+                            self.assertIn(advice["action"], state["legal_actions"])
+                            self.assertTrue(advice["headline"].strip())
+                            self.assertTrue(advice["explanation"].strip())
+                            if field != "meta_advice":
+                                self.assertTrue(advice["estimate"].strip())
+                        full = state["v4_advice"]
+                        if full["action"] != state["v4_no_search_advice"]["action"]:
+                            coverage.add("search changes move")
+                            self.assertIn("Monte Carlo", full["explanation"])
+                        self.assertIn("V4 Human", full["estimate"])
+                        move = state["human_advice"]["action"]
+                        if move != state["meta_advice"]["action"]:
+                            coverage.add("different advice")
+                        if state["closer"] == 1:
+                            coverage.add("final reply")
+                        elif state["hidden_left"][0] == 1:
+                            coverage.add("last hidden")
+                        coverage.add(move["kind"])
+                        state = self.engine.send({"cmd": "action", **move})
+                        continue
+
+                    for field in coaches:
+                        self.assertIsNone(state[field])
+                    self.assertEqual(state["legal_actions"], [])
+                    self.assertEqual(state["drawn"], -99)
+                    if state["stage"] == "match_over":
+                        break
+                    if state["stage"] == "round_over":
+                        state = self.engine.send({"cmd": "next_round"})
+                        continue
+
+                    self.assertEqual(state["stage"], "playing")
+                    before = state
+                    state = self.engine.send({"cmd": "ai_step"})
+                    if (state["stage"] == "playing" and state["side"] == 1
+                            and state["phase"] == "drawn"):
+                        coverage.add("private draw")
+                        # Decrementing a single rank here would reveal the
+                        # opponent's card before they decide how to play it.
+                        for field in ("hidden_counts", "stock_counts", "unseen", "expected_sums"):
+                            self.assertEqual(state[field], before[field], field)
+
+                self.assertEqual(state["stage"], "match_over")
+                self.assertGreaterEqual(max(state["scores"]), 100)
+
+        self.assertEqual(coverage, {
+            "reveal", "take", "draw", "exchange", "reject", "last hidden",
+            "final reply", "private draw", "different advice", "search changes move",
+        })
+
+
+if __name__ == "__main__":
+    unittest.main()

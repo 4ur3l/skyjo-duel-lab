@@ -1,4 +1,4 @@
-// Deterministic verification suite for the hardened v3 C-ABI / WASM web bridge.
+// Deterministic verification suite for the C-ABI / WASM web bridge.
 // Default mode: runs full native C-ABI checks (opening/pile/drawn parity, quiet=24/56,
 //               100-pt match-end final replies, and malformed-input rejection).
 // --emit-jsonl: streams JSONL public-state fixtures for scripts/check_web.mjs.
@@ -39,6 +39,8 @@ std::vector<ActivePolicy> active_policies() {
     list.push_back({3, "v3-meta"});
     list.push_back({4, "v2-gemini-frozen"});
     list.push_back({5, "v2-sol-frozen"});
+    list.push_back({8, "v4-human"});
+    list.push_back({9, "v4-meta"});
 #endif
     list.push_back({6, "v1-voluntary"});
     list.push_back({7, "patient"});
@@ -105,6 +107,13 @@ void load_view_into_bridge(const skyjo::View& v, bool include_history) {
 
 void verify_state(const skyjo::View& v, bool emit_jsonl, const std::vector<ActivePolicy>& pols) {
     std::vector<int> expected;
+    std::vector<int> manual;
+    const std::vector<skyjo::Event> empty;
+    // A manual board has no observed play style or known last-round starter.
+    // The bridge clamps a missing turn number to the supplied quiet count + 1.
+    skyjo::View manual_view{v.boards, v.hidden_counts, v.stock_counts, v.unseen, v.discards, empty,
+                            v.scores, v.me, v.round, v.phase == skyjo::Phase::opening ? 0 : v.quiet + 1,
+                            v.closer, v.stock_size, v.drawn, v.phase, v.recycled, v.quiet};
     expected.reserve(pols.size());
 
     for (const auto& p : pols) {
@@ -129,9 +138,11 @@ void verify_state(const skyjo::View& v, bool emit_jsonl, const std::vector<Activ
         int got_manual = web_move(p.id, static_cast<int>(v.phase), v.scores[0], v.scores[1],
                                   v.round, 0, v.closer, v.stock_size, v.drawn,
                                   static_cast<int>(v.discards.size()), v.quiet);
-        check(got_manual == exp_code,
+        int manual_code = p.id >= 8 ? encode_action(bot(manual_view)) : exp_code;
+        manual.push_back(manual_code);
+        check(got_manual == manual_code,
               std::string("bridge(manual quiet_hint) matches native for ") + p.name +
-                  " (got=" + std::to_string(got_manual) + ", exp=" + std::to_string(exp_code) +
+                  " (got=" + std::to_string(got_manual) + ", exp=" + std::to_string(manual_code) +
                   ")");
     }
 
@@ -168,6 +179,8 @@ void verify_state(const skyjo::View& v, bool emit_jsonl, const std::vector<Activ
         write_json_ints(std::cout, ids);
         std::cout << ",\"expected\":";
         write_json_ints(std::cout, expected);
+        std::cout << ",\"manual\":";
+        write_json_ints(std::cout, manual);
         std::cout << "}\n";
     }
 }

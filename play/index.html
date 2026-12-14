@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Play 1v1 Skyjo against all 12 C++ v1/v2/v3 AI strategies with a live v3-meta §6 Playbook Coach." />
-  <title>Skyjo 1v1 Arena — Live v3-meta Coach</title>
-  <link rel="stylesheet" href="styles.css" />
+  <meta name="description" content="Practice two-player Skyjo with the V4 human playbook and compare your decisions with V3." />
+  <title>Skyjo 1v1 Arena — V4 META Coach</title>
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <header class="topbar">
@@ -13,7 +13,7 @@
       <div class="brand-badge">SKYJO</div>
       <div>
         <h1>1v1 Arena &amp; META Coach</h1>
-        <p class="subtitle">Official C++17 v3 Engine · Live §6 Playbook Guidance</p>
+        <p class="subtitle">Two-player Skyjo · First to 100 ends the match</p>
       </div>
     </div>
 
@@ -21,8 +21,13 @@
       <label class="control-group">
         <span>Opponent AI</span>
         <select id="opponent-select" aria-label="Choose opponent strategy">
-          <optgroup label="v3 Champion">
-            <option value="v3-meta" selected>v3-meta (Champion · 77.6% vs patient)</option>
+          <optgroup label="V4">
+            <option value="v4-human">V4 Human · Table rules</option>
+            <option value="v4-meta">V4 META · Monte Carlo</option>
+            <option value="v4-no-search">V4 No Search · No simulations</option>
+          </optgroup>
+          <optgroup label="V3">
+            <option value="v3-meta" selected>v3-meta (77.6% vs patient)</option>
           </optgroup>
           <optgroup label="v2 Finalists (Bug-Fixed)">
             <option value="v2-gemini-fixed">v2-gemini-fixed (74.5% vs patient)</option>
@@ -75,7 +80,7 @@
         <div class="score-pill you">
           <span class="score-label">You</span>
           <strong id="score-you">0</strong>
-          <span class="score-sub" id="board-est-you">vis 0 · est ~60.8</span>
+          <span class="score-sub" id="board-est-you">vis 0 · est ~60</span>
         </div>
 
         <div class="round-center">
@@ -92,7 +97,7 @@
         <div class="score-pill opp">
           <span class="score-label" id="opp-name-label">v3-meta</span>
           <strong id="score-opp">0</strong>
-          <span class="score-sub" id="board-est-opp">vis 0 · est ~60.8</span>
+          <span class="score-sub" id="board-est-opp">vis 0 · est ~60</span>
         </div>
       </div>
 
@@ -187,23 +192,27 @@
       </div>
     </section>
 
-    <!-- RIGHT: Always-Visible META Coach Window (§6 Playbook) -->
-    <aside class="meta-panel" aria-label="v3-meta Playbook Coach">
+    <aside class="meta-panel" aria-label="META Coach">
       <div class="meta-header">
         <div>
           <div class="meta-title-row">
             <span class="meta-dot"></span>
             <h2>META Coach</h2>
-            <span class="meta-model-tag">v3-meta</span>
+            <select id="coach-select" class="meta-model-tag" aria-label="Choose coaching strategy">
+              <option value="v4-human">V4 Human</option>
+              <option value="v4-meta">V4 META</option>
+              <option value="v4-no-search">V4 No Search</option>
+              <option value="v3-meta">V3 META</option>
+            </select>
           </div>
-          <p class="meta-sub">Always-on §6 Playbook advisor (public info only)</p>
+          <p class="meta-sub" id="coach-description">Practice the rules you can use at the table.</p>
         </div>
         <span class="phase-chip" id="meta-phase-chip">Opening</span>
       </div>
 
       <div class="meta-tabs" role="tablist">
         <button class="tab-btn active" data-tab="advice" type="button" role="tab" aria-selected="true">Live Advice</button>
-        <button class="tab-btn" data-tab="playbook" type="button" role="tab" aria-selected="false">§6 Playbook</button>
+        <button class="tab-btn" data-tab="playbook" type="button" role="tab" aria-selected="false">Playbook</button>
         <button class="tab-btn" data-tab="counter" type="button" role="tab" aria-selected="false">Cards &amp; Log</button>
       </div>
 
@@ -214,14 +223,14 @@
           <p id="advice-waiting-text">Waiting for opponent's move…</p>
         </div>
 
-        <div id="advice-active" class="advice-content">
+        <div id="advice-active" class="advice-content hidden">
           <div class="advice-action-card">
-            <div class="advice-section-tag" id="meta-section">§6.1 Opening Reveals</div>
+            <div class="advice-section-tag" id="meta-section"></div>
             <div class="advice-headline-row">
               <img id="meta-action-thumb" class="advice-thumb" src="assets/cards/card_back.png" alt="" />
               <div>
-                <div class="advice-headline" id="meta-headline">Reveal hidden card at Col 1, Row 1</div>
-                <div class="advice-rule-name" id="meta-rule-title">Split-Column Opening</div>
+                <div class="advice-headline" id="meta-headline"></div>
+                <div class="advice-rule-name" id="meta-rule-title"></div>
               </div>
             </div>
             <button id="play-meta-btn" class="btn btn-gold btn-full" type="button">
@@ -231,14 +240,12 @@
 
           <div class="advice-block">
             <h3>Why This Move?</h3>
-            <p id="meta-explanation">Loading live analysis from v3-meta…</p>
+            <p id="meta-explanation">Loading advice…</p>
           </div>
 
-          <blockquote class="playbook-quote" id="meta-quote">
-            §6.1: Reveal two cards in two different columns to open two live pair-building hooks from Turn 1.
-          </blockquote>
+          <p class="playbook-quote" id="meta-quote"></p>
 
-          <div class="telemetry-grid">
+          <div class="telemetry-grid" id="v3-metrics">
             <div class="telem">
               <span>Safe High H / Target</span>
               <strong id="t-high-target">—</strong>
@@ -259,9 +266,55 @@
         </div>
       </div>
 
-      <!-- TAB 2: §6 PLAYBOOK QUICK REFERENCE (from REPORT.md) -->
       <div class="tab-pane" id="tab-playbook">
-        <div class="playbook-digest">
+        <div class="playbook-digest" id="human-playbook">
+          <details open class="hidden" id="research-playbook">
+            <summary><strong>Compare V4 with the human META</strong></summary>
+            <ul>
+              <li>Both research coaches count remaining ranks, watch how quickly the opponent reveals cards and calculate final replies.</li>
+              <li>V4 META simulates 64 possible deals on selected late turns. Switch to V4 No Search on the same turn to see whether that changes the move.</li>
+              <li>The rules below are the V4 Human shortcuts you can practice at the table.</li>
+            </ul>
+          </details>
+          <details open>
+            <summary><strong>Start with five per hidden card</strong></summary>
+            <ul>
+              <li>Add <strong>5</strong> for each hidden card to each face-up total. Compare the boards again before you close.</li>
+              <li>Open in different columns. Try the same column if your first card matches an <strong>8 or higher</strong> on the pile and you expect to start.</li>
+            </ul>
+          </details>
+          <details open>
+            <summary><strong>Check for a clear, then a pair</strong></summary>
+            <ul>
+              <li>Clear for a saving of <strong>6+</strong>, or <strong>10+</strong> if the incoming card is 2 or lower. Three zeros cover the 11 you replaced in <code>0 · 0 · 11</code>.</li>
+              <li>Pair 3s or higher. Pay up to seven points only while <strong>both boards have at least seven hidden</strong> and they lack that pair. Otherwise, require a break-even swap or better.</li>
+              <li>Protect your low cards. Avoid handing over a third copy of their pair, including when a clear puts that rank back on the pile.</li>
+            </ul>
+          </details>
+          <details>
+            <summary><strong>Choose an ordinary swap</strong></summary>
+            <ul>
+              <li>Keep −2 through 1. Replace a safe <strong>5+</strong> or use a hidden spot. Prefer a similar high card they lack if the obvious discard would build their pair.</li>
+              <li>Keep a 2 or a drawn 3 over a safe <strong>10+</strong>. Otherwise draw or reject and flip beside a high card.</li>
+              <li>With two hidden, a 2 or a drawn 3–4 only needs to save five. If they can close soon and you have little lead, stop investing in pairs and consider breaking high ones.</li>
+            </ul>
+          </details>
+          <details>
+            <summary><strong>Decide when to close</strong></summary>
+            <ul>
+              <li>Give them <strong>7 points</strong> of improvement on their final turn, or more if you hand them a bigger play. If they tie or beat a positive close, you pay double.</li>
+              <li>When your draw and all your exposed cards are <strong>4 or lower</strong>, close instead of making a small swap that clears nothing if you finish <strong>8 ahead</strong> before their reply and even a double keeps you below 100.</li>
+            </ul>
+          </details>
+          <details>
+            <summary><strong>Answer their close</strong></summary>
+            <ul>
+              <li>Check both match totals first. Can you guarantee the win even counting <strong>12 per hidden card</strong>?</li>
+              <li>Tying their positive score doubles it. If a small swap would still leave you behind, keep a high pair when a matching flip could catch them.</li>
+            </ul>
+          </details>
+        </div>
+        <div class="playbook-digest hidden" id="v3-playbook">
           <details open>
             <summary><strong>§6.1 Opening Reveals</strong></summary>
             <ul>
@@ -327,6 +380,6 @@
     </aside>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

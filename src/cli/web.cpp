@@ -1,4 +1,4 @@
-// Hardened WASM / C-ABI bridge for skyjo v3 policies.
+// WASM / C-ABI bridge for the registered Skyjo policies.
 // All inputs are strictly validated before constructing a skyjo::View.
 //
 // Negative return codes on error:
@@ -23,6 +23,8 @@
 //   5 : v2-sol-frozen    (requires policies/registry.hpp)
 //   6 : v1-voluntary
 //   7 : patient
+//   8 : v4-human
+//   9 : v4-meta
 
 #include "../engine.hpp"
 
@@ -74,6 +76,10 @@ const char* player_name_for_id(int player) {
             return "v2-gemini-frozen";
         case 5:
             return "v2-sol-frozen";
+        case 8:
+            return "v4-human";
+        case 9:
+            return "v4-meta";
 #endif
         case 6:
             return "v1-voluntary";
