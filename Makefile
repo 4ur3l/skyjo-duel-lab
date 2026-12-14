@@ -6,6 +6,8 @@ BUILD := build
 
 BINARIES := $(BUILD)/runner $(BUILD)/engine_test $(BUILD)/web_check $(BUILD)/web.o
 V4_TESTS := $(BUILD)/v4_meta_test $(BUILD)/v4_search_test $(BUILD)/v4_reply_test $(BUILD)/v4_human_test
+V5_TESTS := $(addprefix $(BUILD)/v5_,meta_test pair_test equity_test discover_test human_test)
+V5_TOOLS := $(addprefix $(BUILD)/v5_,discover equity rules)
 ifneq ($(wildcard src/tests/policy_test.cpp),)
 BINARIES += $(BUILD)/policy_test
 endif
@@ -18,7 +20,7 @@ endif
 
 DEPS := $(wildcard $(BUILD)/*.d)
 
-.PHONY: all test verify-archive bench bench-v4 play clean
+.PHONY: all test test-v5 verify-archive bench bench-v4 bench-v5 play clean
 
 all: $(BINARIES)
 
@@ -31,7 +33,10 @@ $(BUILD)/engine_test: src/tests/engine_test.cpp | $(BUILD)
 $(BUILD)/policy_test: src/tests/policy_test.cpp | $(BUILD)
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -MF $(BUILD)/policy_test.d $< -o $@
 
-$(V4_TESTS): $(BUILD)/%: src/tests/%.cpp | $(BUILD)
+$(V4_TESTS) $(V5_TESTS): $(BUILD)/%: src/tests/%.cpp | $(BUILD)
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -MF $@.d $< -o $@
+
+$(V5_TOOLS): $(BUILD)/%: src/cli/%.cpp | $(BUILD)
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -MF $@.d $< -o $@
 
 $(BUILD)/runner: src/cli/runner.cpp | $(BUILD)
@@ -51,7 +56,10 @@ $(BUILD)/play_engine: src/cli/play_engine.cpp | $(BUILD)
 
 -include $(DEPS)
 
-test: all $(V4_TESTS)
+test-v5: $(V5_TESTS) $(V5_TOOLS)
+	@set -e; for test in $(V5_TESTS); do ./$$test; done
+
+test: all $(V4_TESTS) test-v5
 	./$(BUILD)/engine_test
 	@if [ -x ./$(BUILD)/policy_test ]; then ./$(BUILD)/policy_test; else echo "note: src/tests/policy_test.cpp not present yet; skipped"; fi
 	./$(BUILD)/web_check
@@ -74,6 +82,9 @@ bench: all
 
 bench-v4: $(BUILD)/tournament
 	bash scripts/run_v4_eval.sh
+
+bench-v5: $(BUILD)/tournament $(V5_TOOLS)
+	bash scripts/run_v5_eval.sh
 
 play: $(BUILD)/play_engine
 	python3 scripts/play_server.py

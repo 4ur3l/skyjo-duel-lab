@@ -41,6 +41,8 @@ std::vector<ActivePolicy> active_policies() {
     list.push_back({5, "v2-sol-frozen"});
     list.push_back({8, "v4-human"});
     list.push_back({9, "v4-meta"});
+    list.push_back({10, "v5-human"});
+    list.push_back({11, "v5-meta"});
 #endif
     list.push_back({6, "v1-voluntary"});
     list.push_back({7, "patient"});

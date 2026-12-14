@@ -1,4 +1,4 @@
-// Interactive 1v1 Skyjo engine with V4 and V3 coach advice (JSON-line RPC over stdio).
+// Interactive 1v1 Skyjo engine with live coach advice (JSON-line RPC over stdio).
 
 #include "../engine.hpp"
 #include "../policies/registry.hpp"
@@ -1274,6 +1274,25 @@ class InteractiveMatch {
             research("v4_advice", full);
             research("v4_no_search_advice", baseline);
 
+            // Reuse V4's lookahead when both coaches evaluate the same position.
+            std::string table_reason, research_reason;
+            const Action table5 = v5::human_move(hv, &table_reason);
+            const Action meta5 = v5::move(hv, &research_reason, &full);
+            if (phase == Phase::opening) {
+                research_reason = table_reason;
+            } else if (meta5 == full && hv.closer < 0 && count_hidden(hv.own()) > 1) {
+                research_reason += " " + research_explanation(hv, meta5, baseline);
+            }
+            std::string estimate5 = human_estimate(hv, table5);
+            if (table5 != human) {
+                estimate5 += " V4 Human recommends “" + action_headline(hv, human) + "”.";
+            }
+            write_advice("v5_human_advice", table5, table_reason, estimate5);
+            const std::string comparison5 = meta5 == table5
+                ? "V5 Human agrees. " + estimate5
+                : "V5 Human recommends “" + action_headline(hv, table5) + "”. " + table_reason;
+            write_advice("v5_advice", meta5, research_reason, comparison5);
+
             MetaAdvice adv = explain_v3_meta(hv);
             os << ",\"meta_advice\":{";
             os << "\"action\":{\"kind\":\"" << kind_str(adv.action.kind)
@@ -1295,7 +1314,8 @@ class InteractiveMatch {
             os << "}}";
         } else {
             os << ",\"legal_actions\":[],\"meta_advice\":null,\"human_advice\":null"
-               << ",\"v4_advice\":null,\"v4_no_search_advice\":null";
+               << ",\"v4_advice\":null,\"v4_no_search_advice\":null"
+               << ",\"v5_human_advice\":null,\"v5_advice\":null";
         }
 
         os << "}";

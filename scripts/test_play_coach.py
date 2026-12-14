@@ -9,14 +9,27 @@ class PlayCoachTests(unittest.TestCase):
         self.engine = EngineProcess(ENGINE_BIN)
         self.addCleanup(self.engine.close)
 
+    def test_experimental_opponents(self):
+        policies = self.engine.send({"cmd": "policies"})["policies"]
+        before = self.engine.send({"cmd": "state"})
+        self.assertEqual(before["opponent"], "v3-meta")
+        for opponent in ("v5-human", "v5-meta"):
+            self.assertIn(opponent, policies)
+            state = self.engine.send({"cmd": "set_opponent", "opponent": opponent})
+            self.assertEqual(state["opponent"], opponent)
+            for field in ("turn", "human_board", "ai_board", "v5_human_advice", "v5_advice"):
+                self.assertEqual(state[field], before[field])
+
     def test_human_coach_matches(self):
         coverage = set()
-        coaches = ("human_advice", "meta_advice", "v4_advice", "v4_no_search_advice")
+        coaches = ("human_advice", "meta_advice", "v4_advice", "v4_no_search_advice",
+                   "v5_human_advice", "v5_advice")
         # Seed 11 includes a final stock draw after a negative close.
         matches = [("v3-meta", 42), ("v4-human", 42), ("v4-human", 11),
-                   ("v4-meta", 42), ("v4-no-search", 42)]
+                   ("v4-meta", 42), ("v4-no-search", 42), ("v5-human", 42), ("v5-meta", 42)]
         for opponent, seed in matches:
             with self.subTest(opponent=opponent, seed=seed):
+                coach = {"v5-human": "v5_human_advice", "v5-meta": "v5_advice"}.get(opponent, "human_advice")
                 state = self.engine.send({"cmd": "new_game", "opponent": opponent, "seed": seed})
                 for _ in range(3000):
                     self.assertTrue(state["ok"], state.get("error"))
@@ -34,7 +47,13 @@ class PlayCoachTests(unittest.TestCase):
                             coverage.add("search changes move")
                             self.assertIn("Monte Carlo", full["explanation"])
                         self.assertIn("V4 Human", full["estimate"])
-                        move = state["human_advice"]["action"]
+                        self.assertIn("V5 Human", state["v5_advice"]["estimate"])
+                        if state["v5_human_advice"]["action"] != state["human_advice"]["action"]:
+                            coverage.add("V5 table change")
+                            self.assertIn("V4 Human", state["v5_human_advice"]["estimate"])
+                        if state["v5_advice"]["action"] != full["action"]:
+                            coverage.add("V5 research change")
+                        move = state[coach]["action"]
                         if move != state["meta_advice"]["action"]:
                             coverage.add("different advice")
                         if state["closer"] == 1:
@@ -72,6 +91,7 @@ class PlayCoachTests(unittest.TestCase):
         self.assertEqual(coverage, {
             "reveal", "take", "draw", "exchange", "reject", "last hidden",
             "final reply", "private draw", "different advice", "search changes move",
+            "V5 table change", "V5 research change",
         })
 
 

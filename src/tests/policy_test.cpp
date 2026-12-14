@@ -1,5 +1,5 @@
 // Deterministic regression tests for all 9 verified V2 policy bug counterexamples
-// plus 5,000-state random fuzzing (0 illegal moves, 100% determinism) across all policies.
+// plus 5,000-state random fuzzing for legality and determinism across research policies.
 
 #include "../engine.hpp"
 #include "../policies/registry.hpp"
@@ -16,6 +16,10 @@ using namespace skyjo;
 namespace {
 
 int g_passed = 0;
+const std::vector<std::string> research_policies = {
+    "v2-gemini-frozen", "v2-sol-frozen", "v2-gemini-fixed", "v2-sol-fixed", "v3-meta",
+    "v4-human", "v4-meta", "v4-no-search", "v5-pair", "v5-search", "v5-close",
+    "v5-wide", "v5-table", "v5-human", "v5-meta"};
 
 void check(bool cond, const std::string& msg) {
     if (!cond) {
@@ -295,9 +299,7 @@ void test_empty_stock_safety() {
     View v{boards, hc, sc, hc, discards, history, {20, 25}, 0, 1, 40, -1, 0, kEmptyCard,
            Phase::pile, true, 0};
 
-    for (const std::string& name :
-         {"v2-gemini-frozen", "v2-sol-frozen", "v2-gemini-fixed", "v2-sol-fixed", "v3-meta",
-          "v4-human", "v4-meta"}) {
+    for (const auto& name : research_policies) {
         Bot b = make_policy(name);
         Action a = b(v);
         check(v.legal(a), "empty stock legality failed for " + name);
@@ -307,9 +309,7 @@ void test_empty_stock_safety() {
 
 // Fuzz test 5,000 random valid states for legality and determinism.
 void test_fuzz_5000_states() {
-    const std::vector<std::string> names = {
-        "v2-gemini-frozen", "v2-sol-frozen", "v2-gemini-fixed", "v2-sol-fixed", "v3-meta",
-        "v4-human", "v4-meta"};
+    const auto& names = research_policies;
     std::vector<Bot> bots;
     for (const auto& n : names) bots.push_back(make_policy(n));
 
@@ -665,9 +665,7 @@ void test_gpt1_invalid_opening_no_crash() {
     std::vector<Event> history;
     View v{boards, c, c, c, discards, history, {0, 0}, 0, 0, 0, -1, 100, kEmptyCard, Phase::opening,
            false, 0};
-    for (const std::string& name :
-         {"v2-gemini-frozen", "v2-sol-frozen", "v2-gemini-fixed", "v2-sol-fixed", "v3-meta",
-          "v4-human", "v4-meta"}) {
+    for (const auto& name : research_policies) {
         bool threw = false;
         try {
             (void)make_policy(name)(v);
@@ -698,6 +696,7 @@ int main() {
     test_fuzz_5000_states();
 
     std::cout << "policy_test PASSED (" << g_passed << " checks, 9/9 audit + 6/6 GPT regressions, "
-              << "5000 fuzz states x 7 policies = 35000 legal/deterministic decisions)\n";
+              << "5000 fuzz states x " << research_policies.size() << " policies = "
+              << 5000 * research_policies.size() << " legal/deterministic decisions)\n";
     return 0;
 }

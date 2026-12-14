@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Practice two-player Skyjo with the V4 human playbook and compare your decisions with V3." />
-  <title>Skyjo 1v1 Arena — V4 META Coach</title>
+  <meta name="description" content="Practice two-player Skyjo with the V4 playbook and compare your decisions with V3, V4 and experimental V5 coaches." />
+  <title>Skyjo 1v1 Arena — META Coach</title>
   <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
@@ -21,6 +21,10 @@
       <label class="control-group">
         <span>Opponent AI</span>
         <select id="opponent-select" aria-label="Choose opponent strategy">
+          <optgroup label="V5 · Experimental">
+            <option value="v5-human">V5 Human · Table rules</option>
+            <option value="v5-meta">V5 META · Lookahead</option>
+          </optgroup>
           <optgroup label="V4">
             <option value="v4-human">V4 Human · Table rules</option>
             <option value="v4-meta">V4 META · Monte Carlo</option>
@@ -203,6 +207,10 @@
               <option value="v4-meta">V4 META</option>
               <option value="v4-no-search">V4 No Search</option>
               <option value="v3-meta">V3 META</option>
+              <optgroup label="V5 · Experimental">
+                <option value="v5-human">V5 Human</option>
+                <option value="v5-meta">V5 META</option>
+              </optgroup>
             </select>
           </div>
           <p class="meta-sub" id="coach-description">Practice the rules you can use at the table.</p>
@@ -291,7 +299,18 @@
               <li>Protect your low cards. Avoid handing over a third copy of their pair, including when a clear puts that rank back on the pile.</li>
             </ul>
           </details>
-          <details>
+          <details open class="hidden" id="v5-swaps">
+            <summary><strong>V5 · Keep room for pairs</strong></summary>
+            <ul>
+              <li>With <strong>at least three hidden on each board</strong>, flip in an untouched column when you reject a draw. That leaves two spots for matching cards.</li>
+              <li>While both boards still have three hidden or more, usually pass on a visible <strong>2</strong>. Check for pairs and clears on both boards first.</li>
+              <li>With <strong>at least eight hidden on each board</strong>, try placing −2 through 1 on a hidden card. That leaves a high card available to pair.</li>
+              <li>After drawing a 2, V5 Human usually keeps it over a safe 10 or higher. It also checks for clears, urgent swaps and dangerous discards. A pair of 2s alone adds just four visible points to a future clear.</li>
+              <li>A <strong>FLIP</strong> badge marks the card to turn over after discarding the draw. Press <strong>M</strong> to play the entire suggestion.</li>
+              <li id="v5-research-note">These are the V5 Human rules. V5 META also counts cards and keeps V4’s search when both players have at most three hidden. With one hidden against at most two, it considers who would start the next round.</li>
+            </ul>
+          </details>
+          <details id="v4-swaps">
             <summary><strong>Choose an ordinary swap</strong></summary>
             <ul>
               <li>Keep −2 through 1. Replace a safe <strong>5+</strong> or use a hidden spot. Prefer a similar high card they lack if the obvious discard would build their pair.</li>
@@ -380,6 +399,6 @@
     </aside>
   </main>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

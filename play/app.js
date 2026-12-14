@@ -14,10 +14,12 @@
   let inspectingBoards = false;
 
   const coaches = {
-    "v4-human": { field: "human_advice", description: "Practice the rules you can use at the table." },
+    "v4-human": { field: "human_advice", table: true, description: "Practice the rules you can use at the table." },
     "v4-meta": { field: "v4_advice", description: "Monte Carlo lookahead on selected late turns." },
     "v4-no-search": { field: "v4_no_search_advice", description: "V4 card counts and final replies without simulations." },
     "v3-meta": { field: "meta_advice", description: "V3 uses card counts and a model of the final reply." },
+    "v5-human": { field: "v5_human_advice", table: true, description: "Experimental table rules for opening up columns and building pairs." },
+    "v5-meta": { field: "v5_advice", description: "Experimental lookahead that also considers who starts the next round." },
   };
 
   function coachAdvice() {
@@ -30,7 +32,7 @@
   }
 
   function boardEstimate(side) {
-    return $("coach-select").value === "v4-human"
+    return coaches[$("coach-select").value].table
       ? state.visible_sums[side] + 5 * state.hidden_left[side]
       : state.expected_sums[side].toFixed(1);
   }
@@ -355,12 +357,16 @@
 
     const coach = $("coach-select").value;
     const v3 = coach === "v3-meta";
-    const human = coach === "v4-human";
+    const v5 = coach.startsWith("v5-");
+    const human = coaches[coach].table;
     const adv = coachAdvice();
     $("coach-description").textContent = coaches[coach].description;
     $("v3-playbook").classList.toggle("hidden", !v3);
     $("human-playbook").classList.toggle("hidden", v3);
-    $("research-playbook").classList.toggle("hidden", human || v3);
+    $("research-playbook").classList.toggle("hidden", human || v3 || v5);
+    $("v4-swaps").classList.toggle("hidden", v5);
+    $("v5-swaps").classList.toggle("hidden", !v5);
+    $("v5-research-note").classList.toggle("hidden", coach !== "v5-meta");
     if (state.stage !== "playing" || state.side !== 0 || !adv) {
       waiting.classList.remove("hidden");
       active.classList.add("hidden");
@@ -381,7 +387,7 @@
     const phase = state.phase === "opening" ? "Opening" : state.closer >= 0 ? "Final reply"
       : h === 1 ? "Closing" : h === 2 ? "Two hidden" : "Midgame";
     phaseChip.textContent = v3 ? adv.phase_label : phase;
-    $("meta-section").textContent = v3 ? adv.section : human ? "At the table" : "V4 research";
+    $("meta-section").textContent = v3 ? adv.section : human ? "At the table" : v5 ? "V5 research" : "V4 research";
     $("meta-headline").textContent = adv.headline;
     $("meta-rule-title").textContent = v3 ? adv.rule_title
       : `Face up · You ${state.visible_sums[0]} / Opponent ${state.visible_sums[1]}`;

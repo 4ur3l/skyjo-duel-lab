@@ -12,6 +12,7 @@ struct SearchResult {
     double baseline_mean;
     double alternative_mean;
     double baseline_se;
+    double alternative_se;
 };
 
 namespace rollout {
@@ -76,8 +77,16 @@ inline Action continuation(const View& v) {
     return v3_meta::move_impl(v, v3_meta::kDefaultParams);
 }
 
-inline double simulate(const View& root, Action action, const Sample& deal,
-                       std::vector<int>& discards) {
+inline double score_share(int mine, int theirs, bool /*starts_next*/) {
+    double equity = v3_meta::match_equity_from_totals(mine, theirs, v3_meta::kDefaultParams);
+    return std::clamp(0.5 + equity / 2000.0, 0.0, 1.0);
+}
+
+// Share the deal mechanics with research policies. Only the action chooser
+// receives the public view. It cannot inspect the sampled deck or faces.
+template<class Play, class Value>
+inline double simulate_with(const View& root, Action action, const Sample& deal,
+                            std::vector<int>& discards, Play play, Value value) {
     auto boards = root.boards;
     Counts hidden = root.hidden_counts;
     Counts stock = root.stock_counts;
@@ -100,7 +109,7 @@ inline double simulate(const View& root, Action action, const Sample& deal,
             --unseen[i];
             if (!v.recycled) --hidden[i];
             v.phase = Phase::drawn;
-            action = continuation(v);
+            action = play(v);
         }
         int incoming = v.drawn;
         if (action.kind == Kind::take) {
@@ -142,7 +151,7 @@ inline double simulate(const View& root, Action action, const Sample& deal,
             v.recycled = true;
             for (int i = 0; i < kNumRanks; ++i) unseen[i] = hidden[i] + stock[i];
         }
-        action = continuation(v);
+        action = play(v);
     }
 
     std::array<int, 2> points{};
@@ -155,17 +164,22 @@ inline double simulate(const View& root, Action action, const Sample& deal,
     }
     int& closing_score = points[v.closer];
     if (closing_score > 0 && closing_score >= points[1 - v.closer]) closing_score *= 2;
-    double equity = v3_meta::match_equity_from_totals(
-        root.me_score() + points[root.me], root.opp_score() + points[1 - root.me],
-        v3_meta::kDefaultParams);
-    return std::clamp(0.5 + equity / 2000.0, 0.0, 1.0);
+    return value(root.me_score() + points[root.me], root.opp_score() + points[1 - root.me],
+                 root.me == v.closer);
+}
+
+inline double simulate(const View& root, Action action, const Sample& deal,
+                       std::vector<int>& discards) {
+    return simulate_with(root, action, deal, discards, continuation, score_share);
 }
 
 }  // namespace rollout
 
 // Evaluate either a pair of distinct choices on common random deals or one
 // choice against itself when the other branch has an analytic evaluation.
-inline SearchResult search(const View& v, Action baseline, Action alternative, int samples) {
+template<class Value>
+inline SearchResult search_with(const View& v, Action baseline, Action alternative,
+                                int samples, Value value) {
     if (samples < 2 || (v.phase != Phase::pile && v.phase != Phase::drawn) ||
         !v.legal(baseline) || !v.legal(alternative)) {
         throw std::invalid_argument("Skyjo search requires legal actions and at least two samples");
@@ -174,21 +188,31 @@ inline SearchResult search(const View& v, Action baseline, Action alternative, i
     std::vector<int> discards;
     discards.reserve(kDeckSize);
     double base_mean = 0.0, base_m2 = 0.0;
+    double other_mean = 0.0, other_m2 = 0.0;
     double gain = 0.0, gain_m2 = 0.0;
     for (int i = 0; i < samples; ++i) {
         auto deal = rollout::sample(v, rng);
-        double a = rollout::simulate(v, baseline, deal, discards);
-        double b = baseline == alternative ? a : rollout::simulate(v, alternative, deal, discards);
+        double a = rollout::simulate_with(v, baseline, deal, discards, rollout::continuation, value);
+        double b = baseline == alternative ? a :
+            rollout::simulate_with(v, alternative, deal, discards, rollout::continuation, value);
         double base_delta = a - base_mean;
         base_mean += base_delta / (i + 1);
         base_m2 += base_delta * (a - base_mean);
+        double other_delta = b - other_mean;
+        other_mean += other_delta / (i + 1);
+        other_m2 += other_delta * (b - other_mean);
         double delta = (b - a) - gain;
         gain += delta / (i + 1);
         gain_m2 += delta * ((b - a) - gain);
     }
     double denom = static_cast<double>(samples) * (samples - 1);
     return {gain > 0.0 ? alternative : baseline, gain, std::sqrt(gain_m2 / denom),
-            base_mean, std::clamp(base_mean + gain, 0.0, 1.0), std::sqrt(base_m2 / denom)};
+            base_mean, std::clamp(base_mean + gain, 0.0, 1.0), std::sqrt(base_m2 / denom),
+            std::sqrt(other_m2 / denom)};
+}
+
+inline SearchResult search(const View& v, Action baseline, Action alternative, int samples) {
+    return search_with(v, baseline, alternative, samples, rollout::score_share);
 }
 
 }  // namespace skyjo::v4

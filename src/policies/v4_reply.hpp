@@ -130,13 +130,19 @@ struct Choice {
     bool certain_win = false;
 };
 
-// Exact match outcomes for terminal totals. Use the same continuation model
-// as V3 when another round must be played.
+// The responder does not start the next round. A continuation is valued
+// from that player's perspective on the same [-1, 1] scale as a match.
+using Future = double (*)(int, int);
+
+inline double v4_future(int mine, int theirs) {
+    return v3_meta::match_equity_from_totals(mine, theirs, v3_meta::kDefaultParams) / 1000.0;
+}
+
 struct Payoffs {
     std::array<double, kScores> value{};
     std::array<bool, kScores> win{};
 
-    explicit Payoffs(const View& v) {
+    explicit Payoffs(const View& v, Future future = v4_future) {
         int closer = v3_meta::exposed_sum(v.opp_board());
         for (int i = 0; i < kScores; ++i) {
             int points = i + kMinPoints;
@@ -146,8 +152,7 @@ struct Payoffs {
                 win[i] = mine < theirs;
                 value[i] = (mine < theirs) - (mine > theirs);
             } else {
-                value[i] = v3_meta::match_equity_from_totals(mine, theirs, v3_meta::kDefaultParams)
-                           / 1000.0;
+                value[i] = future(mine, theirs);
             }
         }
     }
@@ -207,10 +212,10 @@ struct Payoffs {
 };
 
 template<int Limit>
-inline Choice choose(const View& v, int hidden) {
+inline Choice choose(const View& v, int hidden, Future future = v4_future) {
     const Grid& g = v.me_board();
     RevealCounts<Limit> counts(v.hidden_counts, hidden);
-    Payoffs payoffs(v);
+    Payoffs payoffs(v, future);
     if (v.phase == Phase::drawn) return payoffs.best_for_card(g, v.drawn, true, counts);
     auto take = payoffs.best_for_card(g, v.top(), false, counts);
     int stock_pool = count_sum(v.stock_counts);
@@ -234,9 +239,9 @@ inline Choice choose(const View& v, int hidden) {
 
 // Value from the replying player's seat, -1 for a loss through +1 for a win.
 // Also used when the closer wants to price the other player's best response.
-inline Choice best_reply(const View& v) {
+inline Choice best_reply(const View& v, Future future = v4_future) {
     int hidden = count_hidden(v.me_board());
-    return hidden <= 2 ? choose<2>(v, hidden) : choose<kBoardSize>(v, hidden);
+    return hidden <= 2 ? choose<2>(v, hidden, future) : choose<kBoardSize>(v, hidden, future);
 }
 
 }  // namespace reply_detail

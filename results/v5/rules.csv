@@ -1,0 +1,5 @@
+stage,added_rule,rival,first_seed,pairs,matches,wins,ties,losses,stalled_rounds,stalled_matches,win_share_pct,delta_pp,delta_ci95_low_pp,delta_ci95_high_pp
+0,none,v4-human,5590000000,20000,40000,19933,134,19933,0,0,50.00000,,,
+1,untouched_flip,v4-human,5590000000,20000,40000,20770,117,19113,0,0,52.07125,2.07125,1.63528,2.50722
+2,early_low_placement,v4-human,5590000000,20000,40000,21200,133,18667,0,0,53.16625,1.09500,0.57109,1.61891
+3,pass_visible_2,v4-human,5590000000,20000,40000,21562,107,18331,0,0,54.03875,0.87250,0.53856,1.20644

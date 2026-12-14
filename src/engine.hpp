@@ -260,16 +260,22 @@ struct Outcome {
 // Core match simulation (official 2-player Skyjo rules)
 // ============================================================================
 
-inline Outcome match(const Bot& a, const Bot& b, uint64_t seed,
-                     const Observers* observers = nullptr, Limits limits = {}) {
+// Starter experiments begin at a round boundary. Only the previous closer is
+// known about the preceding rounds. Count only new rounds in the outcome.
+inline Outcome resume_match(const Bot& a, const Bot& b, uint64_t seed,
+                            std::array<int, 2> scores, int starter,
+                            const Observers* observers = nullptr, Limits limits = {}) {
+    if (starter < -1 || starter > 1 || std::max(scores[0], scores[1]) >= kMatchTarget)
+        throw std::invalid_argument("Invalid match continuation");
     const Bot* bots[2] = {&a, &b};
     std::vector<Event> history;
     history.reserve(512);
-    std::array<int, 2> scores{};
-    int starter = -1;
+    const int offset = starter >= 0 ? 1 : 0;
+    if (offset) history.push_back({EventType::closing, 0, starter});
 
-    for (int round = 0; round < limits.max_rounds; ++round) {
-        SplitMix64 rng(mix64(seed + static_cast<uint64_t>(round)));
+    for (int nround = 0; nround < limits.max_rounds; ++nround) {
+        const int round = nround + offset;
+        SplitMix64 rng(mix64(seed + static_cast<uint64_t>(nround)));
         Counts hidden_counts = full_counts();
         Counts stock_counts = hidden_counts;
         Counts unseen = hidden_counts;
@@ -447,7 +453,7 @@ inline Outcome match(const Bot& a, const Bot& b, uint64_t seed,
             }
             broadcast();
             if (quiet >= limits.max_quiet_turns) {
-                return {Status::stalled_round, scores, round + 1};
+                return {Status::stalled_round, scores, nround + 1};
             }
         }
 
@@ -476,12 +482,17 @@ inline Outcome match(const Bot& a, const Bot& b, uint64_t seed,
         broadcast();
 
         if (std::max(scores[0], scores[1]) >= kMatchTarget) {
-            return {Status::finished, scores, round + 1};
+            return {Status::finished, scores, nround + 1};
         }
         starter = closer;
     }
 
     return {Status::stalled_match, scores, limits.max_rounds};
+}
+
+inline Outcome match(const Bot& a, const Bot& b, uint64_t seed,
+                     const Observers* observers = nullptr, Limits limits = {}) {
+    return resume_match(a, b, seed, {}, -1, observers, limits);
 }
 
 // ============================================================================

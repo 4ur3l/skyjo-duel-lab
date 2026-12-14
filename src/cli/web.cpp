@@ -25,6 +25,8 @@
 //   7 : patient
 //   8 : v4-human
 //   9 : v4-meta
+//  10 : v5-human
+//  11 : v5-meta
 
 #include "../engine.hpp"
 
@@ -80,6 +82,10 @@ const char* player_name_for_id(int player) {
             return "v4-human";
         case 9:
             return "v4-meta";
+        case 10:
+            return "v5-human";
+        case 11:
+            return "v5-meta";
 #endif
         case 6:
             return "v1-voluntary";

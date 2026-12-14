@@ -7,7 +7,8 @@ namespace skyjo::v4 {
 // Exchange or flip our last card. The revealed rank changes the other
 // player's beliefs even when a triple immediately covers that discard.
 // Integrate the best public reply separately for every possible reveal.
-inline double close_value(const View& v, Action action) {
+inline double close_value(const View& v, Action action,
+                          reply_detail::Future future = reply_detail::v4_future) {
     int incoming = v.phase == Phase::drawn ? v.drawn : v.top();
     double total = 0;
     auto boards = v.boards;
@@ -44,7 +45,7 @@ inline double close_value(const View& v, Action action) {
         int next_turn = v.turn < std::numeric_limits<int>::max() ? v.turn + 1 : v.turn;
         View reply{boards, hidden, stock, unseen, discards, v.history, v.scores, 1 - v.me,
                    v.round, next_turn, v.me, stock_size, kEmptyCard, Phase::pile, recycled, 0};
-        total += v.hidden_counts[i] * (0.5 - 0.5 * reply_detail::best_reply(reply).equity);
+        total += v.hidden_counts[i] * (0.5 - 0.5 * reply_detail::best_reply(reply, future).equity);
     }
     return total / count_sum(v.hidden_counts);
 }

@@ -1,18 +1,20 @@
 # Skyjo Duel Lab
 
-**[V4 Human is the current META strategy for winning at two-player Skyjo.](HUMAN.md)** Start with the three worked examples, then [practice with the live coach](https://skyjo.nubiqo.tech).
+**V5 META earned 55.14% win share against V4 META in 100,000 matches.** Start with the [three new rules you can play at the table](results/v5/README.md#three-rules-to-try) or the [V4 Human guide](HUMAN.md). The V5 coaches are experimental and available locally on this branch.
 
 When you have one face-down card left in Skyjo, should you flip it and end the round? Your opponent gets one last turn. If they tie or beat your score, your positive round score doubles. Sometimes the best move is to leave that last card alone.
 
 I built Skyjo Duel Lab to study decisions like this in two-player classic Skyjo. It’s a playable game, a C++ simulator for testing strategies on the same deals, and a playbook drawn from those experiments.
 
-[V4 experiments and results](results/v4/README.md) · [V3 research report](REPORT.md)
+[V5 experiments and results](results/v5/README.md) · [V4 experiments and results](results/v4/README.md) · [V3 research report](REPORT.md)
 
 ## At the table
 
 Choose an opponent and play a match to 100 points. The lower score wins. The **META Coach** starts on **V4 Human**. It counts each hidden card as five, shows the arithmetic behind a move and explains when to protect a pair or close. Try your own move or press **M** to play the suggestion.
 
 Switch the coach to **V4 META** for Monte Carlo lookahead, **V4 No Search** to see what changes without simulations, or **V3 META** for the previous strategy. You can compare the same position without spending a turn. The opponent selector is independent.
+
+In the local arena, choose **V5 Human** to practice opening untouched columns and deciding when to pass on a 2. Choose **V5 META** for the research version, which also considers who starts the next round. Both are available as opponents. The [hosted arena](https://skyjo.nubiqo.tech) may run an earlier version.
 
 Want to try the other move on the same deal? Enter a number in the seed field, start a new game, and reuse that seed for the rematch. Refreshing the page resumes your current game.
 
@@ -24,10 +26,13 @@ I ran each test deal twice, swapping the strategies’ seats on the second run s
 2. **Then I ran a tournament.** Two independent AI research tracks, Gemini and Sol, developed competing strategies. I froze their code before the final matches and counted stalled games as zero credit. Both finalists are still playable in the arena. [Tournament protocol](archive/v2/PROTOCOL.md)
 3. **I studied where the gains came from.** I audited the rules and earlier strategies, corrected how the bots count cards after the discard pile is recycled, and built a strategy that considers the opponent’s final reply and the score of the whole match. I then swapped individual phases of play into an older bot to measure their effects. [Research report](REPORT.md) · [V3 strategy](src/policies/v3_meta.hpp)
 4. **I tested which improvements people can use.** V4 adds ten changes and Monte Carlo lookahead. The separate [human strategy](src/policies/v4_human.hpp) plays by visible cues without simulations or remembering exact card counts. Both played the same fresh deals against V3.
+5. **I looked for ways to beat V4 META.** After sampling 1,000 decisions from V4 self-play, I tested wider search, defensive discards, three rules for early turns and a new way to value closing. I froze the V5 strategies before evaluating them against V4 on fresh deals. [V5 report](results/v5/README.md)
 
 Across the first three generations, the study recorded **15,347,700 match attempts**. It also tested **14,163,776 continuations from individual positions** to explore what happens after a particular choice. Section 3 of the V3 report documents which runs contribute to each count.
 
 ## What I found
+
+Against `v4-meta`, **V5 META earned 55.14% win share** (95% interval 54.86–55.43%). The largest individual gain in a separate test of the human rules came from flipping in a fresh column after rejecting a draw. That one change gained **2.07 percentage points** against V4 Human. [V5 results and methods](results/v5/README.md)
 
 Against `v3-meta`, **V4 Human earned 51.86% win share** (95% interval 51.44–52.29%). Full V4 earned **56.28%** (55.87–56.70%). Each played 40,000 matches with no stalls. These results measure bots applying their rules consistently. Real players have yet to be tested. [V4 results and methods](results/v4/README.md)
 
@@ -50,7 +55,7 @@ Open [the local arena](http://127.0.0.1:8765/). The Python server serves the boa
 ```sh
 make build/runner
 ./build/runner --list
-./build/runner v4-human v3-meta 100 42000
+./build/runner v5-meta v4-meta 100 42000
 ```
 
 The last command compares two strategies on 100 deals starting at seed `42000`, for 200 matches with seats swapped. Change either strategy name to try another opponent. Reusing the seed lets you compare changes on the same deals.
@@ -58,6 +63,8 @@ The last command compares two strategies on 100 deals starting at seed `42000`, 
 | To explore further | Command |
 | --- | --- |
 | Run the engine, policy, and web interface checks | `make test` (also requires Node.js) |
+| Check the V5 strategies and research tools | `make test-v5` |
+| Reproduce the V5 studies, including the 320,000 head-to-head matches | `make bench-v5` (rewrites seven CSVs in `results/v5/`) |
 | Reproduce the 160,000 V4 match attempts, including the search and phase comparisons | `make bench-v4` (rewrites three CSVs in `results/v4/`) |
 | Verify the archived tournament finalists | `make verify-archive` |
 | Reproduce the 980,000-match-attempt v3 evaluation | `make bench` (rewrites the three evaluation CSVs in `results/v3/`) |
