@@ -1,6 +1,6 @@
 # Skyjo Duel Lab
 
-**V5 META earned 55.14% win share against V4 META in 100,000 matches.** Start with the [three new rules you can play at the table](results/v5/README.md#three-rules-to-try) or the [V4 Human guide](HUMAN.md). The V5 coaches are experimental and available locally on this branch.
+**V5 META earned 55.14% win share against V4 META in 100,000 matches.** Try the experimental V5 coaches in the [live arena](https://skyjo.nubiqo.tech/), learn the [three new rules you can play at the table](results/v5/README.md#three-rules-to-try), or start with the [V4 Human guide](HUMAN.md).
 
 When you have one face-down card left in Skyjo, should you flip it and end the round? Your opponent gets one last turn. If they tie or beat your score, your positive round score doubles. Sometimes the best move is to leave that last card alone.
 
@@ -14,7 +14,7 @@ Choose an opponent and play a match to 100 points. The lower score wins. The **M
 
 Switch the coach to **V4 META** for Monte Carlo lookahead, **V4 No Search** to see what changes without simulations, or **V3 META** for the previous strategy. You can compare the same position without spending a turn. The opponent selector is independent.
 
-In the local arena, choose **V5 Human** to practice opening untouched columns and deciding when to pass on a 2. Choose **V5 META** for the research version, which also considers who starts the next round. Both are available as opponents. The [hosted arena](https://skyjo.nubiqo.tech) may run an earlier version.
+Choose **V5 Human** to practice opening untouched columns and deciding when to pass on a 2. Choose **V5 META** for the research version, which also considers who starts the next round. Both are available as coaches and opponents online and locally.
 
 Want to try the other move on the same deal? Enter a number in the seed field, start a new game, and reuse that seed for the rematch. Refreshing the page resumes your current game.
 
