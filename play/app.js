@@ -26,9 +26,9 @@
     return state?.[coaches[$("coach-select").value].field];
   }
 
-  function playSuggestion() {
+  function playSuggestion(source) {
     const action = coachAdvice()?.action;
-    if (action) sendHumanAction(action.kind, action.slot);
+    if (action) sendHumanAction(action.kind, action.slot, source);
   }
 
   function boardEstimate(side) {
@@ -48,17 +48,27 @@
     return `Skyjo card ${val}`;
   }
 
-  async function apiCmd(payload) {
-    const res = await fetch("/api/cmd", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!data.ok) {
-      throw new Error(data.error || "Engine error");
+  async function apiCmd(payload, source = "manual") {
+    const analytics = window.skyjoAnalytics;
+    const decision = analytics?.begin(payload, { meta_advice: coachAdvice(), phase: state?.phase }, source);
+    const headers = { "Content-Type": "application/json" };
+    if (analytics?.enabled()) headers["X-Skyjo-Analytics"] = "yes";
+    try {
+      const res = await fetch("/api/cmd", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        throw new Error(data.error || "Engine error");
+      }
+      analytics?.accepted(data, decision);
+      return data;
+    } catch (error) {
+      analytics?.capture("game_error", { command: payload.cmd });
+      throw error;
     }
-    return data;
   }
 
   function clearAiTimer() {
@@ -88,12 +98,12 @@
     }, delay);
   }
 
-  async function sendHumanAction(kind, slot = -1) {
+  async function sendHumanAction(kind, slot = -1, source = "manual") {
     if (busy || !state || state.stage !== "playing" || state.side !== 0) return;
     try {
       busy = true;
       uiMode = "default";
-      state = await apiCmd({ cmd: "action", kind, slot });
+      state = await apiCmd({ cmd: "action", kind, slot }, source);
       busy = false;
       inspectingBoards = false;
       render();
@@ -603,7 +613,7 @@
     render();
   });
 
-  $("play-meta-btn").addEventListener("click", () => playSuggestion());
+  $("play-meta-btn").addEventListener("click", () => playSuggestion("coach_button"));
 
   $("overlay-next-btn").addEventListener("click", advanceRound);
   $("inspect-continue-btn").addEventListener("click", advanceRound);
@@ -631,7 +641,7 @@
   document.addEventListener("keydown", (ev) => {
     if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT")) return;
     if (ev.key === "m" || ev.key === "M") {
-      playSuggestion();
+      playSuggestion("coach_keyboard");
     } else if (ev.key === "Escape") {
       if (uiMode !== "default") {
         uiMode = "default";

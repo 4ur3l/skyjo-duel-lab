@@ -50,6 +50,10 @@ make play
 
 Open [the local arena](http://127.0.0.1:8765/). The Python server serves the board and talks to the same C++ policies used in the experiments.
 
+### Optional analytics
+
+The game runs without PostHog or any account. When a host configures PostHog, visit and gameplay analytics start automatically. Players can opt out through Privacy. Session replay requires a separate opt-in. See the [PostHog setup and dashboard guide](ANALYTICS.md) for the event definitions, privacy controls and instructions for forks.
+
 ### Run your own matchup
 
 ```sh

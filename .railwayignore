@@ -9,3 +9,8 @@ results/
 archive/**/results/
 *.csv
 *.md
+
+.env
+.env.*
+**/.env
+**/.env.*

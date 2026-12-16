@@ -62,7 +62,7 @@
         </select>
       </label>
 
-      <label class="control-group compact">
+      <label class="control-group compact ph-no-capture">
         <span>Seed</span>
         <input id="seed-input" type="text" placeholder="Random" inputmode="numeric" autocomplete="off" />
       </label>
@@ -73,8 +73,25 @@
       </label>
 
       <button id="new-game-btn" class="btn btn-primary" type="button">New Match</button>
+      <button id="privacy-btn" type="button" class="btn btn-sm hidden ph-no-capture" aria-controls="privacy" aria-expanded="false">Privacy</button>
     </div>
   </header>
+
+  <section id="privacy" class="hidden ph-no-capture" aria-labelledby="privacy-title">
+    <div>
+      <strong id="privacy-title">Analytics and privacy</strong>
+      <p>Analytics is on by default. PostHog stores a browser ID on this device and processes visit data in <span id="privacy-region"></span>,
+        including approximate country, referral site, active time, clicks, heatmaps and game decisions.
+        You can turn analytics off at any time and keep playing.</p>
+      <label><input id="allow-replay" type="checkbox" /> Also allow a replay of the game screen and interactions.
+        The seed field is hidden.</label>
+      <p id="privacy-status" role="status"></p>
+    </div>
+    <div class="controls">
+      <button id="privacy-decline" class="btn btn-sm" type="button">No analytics</button>
+      <button id="privacy-accept" class="btn btn-sm" type="button">Enable analytics</button>
+    </div>
+  </section>
 
   <main class="workspace">
     <!-- LEFT: Interactive 1v1 Felt Table -->
@@ -399,6 +416,7 @@
     </aside>
   </main>
 
+  <script src="analytics.js"></script>
   <script src="app.js?v=5"></script>
 </body>
 </html>

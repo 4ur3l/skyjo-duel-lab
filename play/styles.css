@@ -1062,3 +1062,21 @@ html, body {
     padding: 8px;
   }
 }
+
+#privacy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  background: var(--panel-card);
+  border-bottom: 1px solid var(--panel-border);
+  font-size: 0.85rem;
+}
+
+#privacy > div:first-child { flex: 1 1 440px; }
+#privacy p { margin: 4px 0; color: #d6e5de; }
+#privacy label { cursor: pointer; }
+#privacy input { accent-color: var(--gold); }
+#privacy-status:empty { display: none; }

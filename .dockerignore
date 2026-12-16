@@ -21,6 +21,10 @@
 !archive/v2/sol/policy.hpp
 !scripts/
 !scripts/play_server.py
+!scripts/play_analytics.py
 !play/
 !play/**
 **/.DS_Store
+
+**/.env
+**/.env.*

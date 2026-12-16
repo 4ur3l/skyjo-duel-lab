@@ -69,7 +69,9 @@ test: all $(V4_TESTS) test-v5
 	./$(BUILD)/v4_human_test
 	node --check scripts/check_web.mjs
 	node --check play/app.js
+	node scripts/test_play_analytics.mjs
 	python3 scripts/test_play_coach.py
+	python3 scripts/test_play_analytics.py
 	python3 scripts/analyze.py --self-test
 
 verify-archive: | $(BUILD)

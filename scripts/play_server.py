@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HTTP server for the interactive 1v1 Skyjo UI + v3-meta Playbook Coach.
+"""HTTP server for the interactive Skyjo arena with V4 Human and V3 coaches.
 
 Serves static assets from play/ and proxies JSON RPC commands to build/play_engine
 (compiled directly from src/engine.hpp + src/policies/*). Zero third-party deps.
@@ -21,6 +21,8 @@ from http.cookies import CookieError, SimpleCookie
 from pathlib import Path
 from typing import Any
 
+from play_analytics import MatchEvents, public_config
+
 ROOT = Path(__file__).resolve().parent.parent
 PLAY_DIR = ROOT / "play"
 ENGINE_BIN = ROOT / "build" / "play_engine"
@@ -31,6 +33,7 @@ class EngineProcess:
 
     def __init__(self, binary: Path) -> None:
         self._lock = threading.Lock()
+        self._events = None
         self._proc = subprocess.Popen(
             [str(binary)],
             stdin=subprocess.PIPE,
@@ -40,7 +43,7 @@ class EngineProcess:
             cwd=str(ROOT),
         )
 
-    def send(self, payload: dict[str, Any]) -> dict[str, Any]:
+    def send(self, payload: dict[str, Any], analytics: bool = False) -> dict[str, Any]:
         with self._lock:
             assert self._proc.stdin and self._proc.stdout
             self._proc.stdin.write(json.dumps(payload, separators=(",", ":")) + "\n")
@@ -48,7 +51,15 @@ class EngineProcess:
             line = self._proc.stdout.readline()
             if not line:
                 raise RuntimeError("Game engine stopped")
-            return json.loads(line)
+            result = json.loads(line)
+            if not analytics:
+                if payload.get("cmd") != "state":
+                    self._events = None
+            elif result.get("ok"):
+                if self._events is None:
+                    self._events = MatchEvents()
+                result["events"] = self._events.events(payload, result)
+            return result
 
     def close(self) -> None:
         with self._lock:
@@ -129,6 +140,8 @@ def ensure_binary() -> None:
 
 
 def make_handler(sessions: GameSessions, policies: dict[str, Any]) -> type[http.server.SimpleHTTPRequestHandler]:
+    config = public_config()
+
     class SkyjoHandler(http.server.SimpleHTTPRequestHandler):
         timeout = 15
 
@@ -140,7 +153,7 @@ def make_handler(sessions: GameSessions, policies: dict[str, Any]) -> type[http.
             if args and len(args) >= 2 and str(args[1]).startswith(("4", "5")):
                 super().log_message(fmt, *args)
 
-        def _send_json(self, data: dict[str, Any], status: int = 200, session_key: str = "") -> None:
+        def _send_json(self, data: Any, status: int = 200, session_key: str = "") -> None:
             body = json.dumps(data).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -165,13 +178,17 @@ def make_handler(sessions: GameSessions, policies: dict[str, Any]) -> type[http.
             key = cookie.value if cookie else ""
             try:
                 with sessions.acquire(key, payload["cmd"] in ("state", "new_game")) as (session_key, engine):
-                    result = engine.send(payload)
+                    analytics_enabled = bool(config) and self.headers.get("X-Skyjo-Analytics") == "yes"
+                    result = engine.send(payload, analytics_enabled)
                 self._send_json(result, 200 if result.get("ok") else 400,
                                 session_key if session_key != key else "")
             except SessionError as exc:
                 self._send_json({"ok": False, "error": str(exc)}, exc.status)
 
         def do_GET(self) -> None:
+            if self.path == "/api/analytics":
+                self._send_json(config)
+                return
             if self.path == "/api/health":
                 self._send_json({"ok": True})
                 return
@@ -222,7 +239,7 @@ def main() -> int:
 
     server = GameServer((args.host, args.port), make_handler(sessions, policies))
     url = f"http://{args.host}:{args.port}/"
-    print(f"Skyjo 1v1 Arena + v3-meta Coach running at {url}", flush=True)
+    print(f"Skyjo 1v1 Arena + META Coach running at {url}", flush=True)
     print("Press Ctrl+C to stop.", flush=True)
     try:
         server.serve_forever()
