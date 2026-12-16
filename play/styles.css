@@ -1022,7 +1022,7 @@ html, body {
 
 .move-log {
   margin: 8px 0 0;
-  padding-left: 18px;
+  padding-left: 2.5em;
   font-size: 0.78rem;
   color: #d6e5de;
   display: flex;

@@ -1231,11 +1231,10 @@ class InteractiveMatch {
         os << ",\"last_cleared_col\":" << last_cleared_col;
         os << ",\"last_action_text\":\"" << json_escape(last_action_text) << "\"";
 
-        // Recent log (last 20 entries)
+        // Full move log for the current game
         os << ",\"log\":[";
-        size_t log_start = log.size() > 24 ? log.size() - 24 : 0;
-        for (size_t i = log_start; i < log.size(); ++i) {
-            if (i > log_start) os << ",";
+        for (size_t i = 0; i < log.size(); ++i) {
+            if (i > 0) os << ",";
             os << "\"" << json_escape(log[i]) << "\"";
         }
         os << "]";

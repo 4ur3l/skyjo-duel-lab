@@ -31,9 +31,12 @@ class PlayCoachTests(unittest.TestCase):
             with self.subTest(opponent=opponent, seed=seed):
                 coach = {"v5-human": "v5_human_advice", "v5-meta": "v5_advice"}.get(opponent, "human_advice")
                 state = self.engine.send({"cmd": "new_game", "opponent": opponent, "seed": seed})
+                first_log_entry = state["log"][0]
+                self.assertEqual(len(state["log"]), 1)
                 for _ in range(3000):
                     self.assertTrue(state["ok"], state.get("error"))
                     self.assertEqual(state["opponent"], opponent)
+                    self.assertEqual(state["log"][0], first_log_entry)
                     if state["stage"] == "playing" and state["side"] == 0:
                         for field in coaches:
                             advice = state[field]
@@ -87,6 +90,7 @@ class PlayCoachTests(unittest.TestCase):
 
                 self.assertEqual(state["stage"], "match_over")
                 self.assertGreaterEqual(max(state["scores"]), 100)
+                self.assertGreater(len(state["log"]), 24)
 
         self.assertEqual(coverage, {
             "reveal", "take", "draw", "exchange", "reject", "last hidden",
